@@ -7,6 +7,9 @@ dati/
 *.parziale
 messaggio*.txt
 chiave*.txt
+Screenshot*.png
+Screenshot*.jpg
+Cattura*.png
 TEST/
 
 # build

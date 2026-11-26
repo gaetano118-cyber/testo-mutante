@@ -3,7 +3,7 @@
 ; Ideazione: Gaetano Bonanno - Sviluppo con Claude (Anthropic) - Licenza MIT
 
 #define AppNome "Testo Mutante"
-#define AppVer  "1.4.0"
+#define AppVer  "1.4.1"
 #define AppExe  "TestoMutante.exe"
 
 [Setup]

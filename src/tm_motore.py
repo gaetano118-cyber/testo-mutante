@@ -7,12 +7,12 @@ Schema:
   videochiamata) come codice di 36 caratteri (32 + 4 di controllo).
 - Chiave a cricchetto giornaliera: K(giorno+1) = HMAC(K(giorno), "avanza").
   Si va solo avanti: dalla chiave di oggi non si torna a quella di ieri.
-- Sul disco resta, per ogni contatto, solo la chiave del giorno piu' vecchio
-  della finestra (oggi - 6). Le chiavi precedenti non esistono piu' da nessuna
-  parte: i messaggi piu' vecchi di 7 giorni diventano illeggibili per tutti.
+- Sul disco resta, per ogni contatto, solo la chiave del giorno più vecchio
+  della finestra (oggi - 6). Le chiavi precedenti non esistono più da nessuna
+  parte: i messaggi più vecchi di 7 giorni diventano illeggibili per tutti.
 - Messaggio: AES-256-GCM con chiave del giorno. Dentro: data/ora, numero unico
   (contro il riuso), testo, imbottitura a blocchi di 64 byte.
-- Archivio locale (contatti + messaggi gia' visti): AES-256-GCM con chiave
+- Archivio locale (contatti + messaggi già visti): AES-256-GCM con chiave
   derivata dal PIN tramite scrypt. Il PIN non viene mai salvato.
 """
 
@@ -33,7 +33,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
-VERSIONE = "1.4"
+VERSIONE = "1.4.1"
 PREFISSO = "TM1:"
 FINE = ":"
 FINESTRA = 7            # giorni leggibili: oggi + 6 precedenti
@@ -129,7 +129,7 @@ _RE_TOKEN_NUDO = re.compile(r"TM1:([A-Za-z0-9+\-]+)")
 
 def trova_token(testo):
     """Trova il blocco cifrato anche se incollato in mezzo ad altro testo o
-    spezzato su piu' righe da un client di posta."""
+    spezzato su più righe da un client di posta."""
     m = _RE_TOKEN.search(testo) or _RE_TOKEN_NUDO.search(testo)
     if not m:
         return None
@@ -214,7 +214,7 @@ class Archivio:
         with open(self.percorso, "rb") as f:
             raw = f.read()
         if len(raw) < 4 + 16 + 12 + 16 or raw[:4] != _MAGIC:
-            raise ErroreTM("Il file dell'archivio non e' valido o e' rovinato.")
+            raise ErroreTM("Il file dell'archivio non è valido o è rovinato.")
         salt, nonce, ct = raw[4:20], raw[20:32], raw[32:]
         chiave = self._deriva(pin, salt)
         try:
@@ -277,7 +277,7 @@ class Archivio:
         if not nome:
             raise ErroreTM("Scrivi un nome per il contatto.")
         if nome in self.dati["contatti"]:
-            raise ErroreTM(f"Esiste gia' un contatto di nome '{nome}'.")
+            raise ErroreTM(f"Esiste già un contatto di nome '{nome}'.")
         base = max(oggi() - (FINESTRA - 1), EPOCA)
         k = _avanza(_hm(seed, b"TM1-origine"), base - EPOCA)
         self.dati["contatti"][nome] = {
@@ -293,14 +293,14 @@ class Archivio:
     # --- cifra / decifra
     def cifra(self, nome, testo):
         if not testo.strip():
-            raise ErroreTM("Non c'e' niente da cifrare.")
+            raise ErroreTM("Non c'è niente da cifrare.")
         if nome not in self.dati["contatti"]:
             raise ErroreTM("Scegli un contatto.")
         self.aggiorna()
         c = self.dati["contatti"][nome]
         g = oggi()
         if g < c["d"]:
-            raise ErroreTM("La data del PC e' tornata indietro rispetto alle chiavi: "
+            raise ErroreTM("La data del PC è tornata indietro rispetto alle chiavi: "
                            "controlla data e ora.")
         k = _avanza(bytes.fromhex(c["k"]), g - c["d"])
         testa = bytes([_VER]) + struct.pack(">I", g)
@@ -315,9 +315,9 @@ class Archivio:
         try:
             raw = _dec(tok)
         except Exception:
-            raise ErroreTM("Il testo cifrato e' rovinato o incompleto: ricopialo per intero.")
+            raise ErroreTM("Il testo cifrato è rovinato o incompleto: ricopialo per intero.")
         if len(raw) < 5 + 12 + 16 + _BLOCCO:
-            raise ErroreTM("Il testo cifrato e' troppo corto: forse e' stato tagliato.")
+            raise ErroreTM("Il testo cifrato è troppo corto: forse è stato tagliato.")
         if raw[0] != _VER:
             raise ErroreTM("Versione del messaggio non supportata: aggiorna l'app.")
         g = struct.unpack(">I", raw[1:5])[0]
@@ -344,9 +344,9 @@ class Archivio:
                     "gia_letto": gia, "giorno": g}
         if distrutte and distrutte == len(self.dati["contatti"]):
             raise Scaduto(f"Messaggio del {data_giorno(g)}: la chiave di quel giorno "
-                          "e' gia' stata distrutta. Non si puo' piu' aprire.")
-        raise ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non e' per te, "
-                       "oppure e' stato modificato lungo la strada.")
+                          "è già stata distrutta. Non si può più aprire.")
+        raise ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non è per te, "
+                       "oppure è stato modificato lungo la strada.")
 
 
     # ------------------------------------------------------------ comuni
@@ -355,8 +355,8 @@ class Archivio:
         o = oggi()
         if g < o - (FINESTRA - 1):
             raise Scaduto(
-                f"Messaggio del {data_giorno(g)}: la chiave di quel giorno e' stata distrutta. "
-                f"Non si puo' piu' aprire, da nessuno (finestra di {FINESTRA} giorni).")
+                f"Messaggio del {data_giorno(g)}: la chiave di quel giorno è stata distrutta. "
+                f"Non si può più aprire, da nessuno (finestra di {FINESTRA} giorni).")
         if g > o + FUTURO_OK:
             raise ErroreTM(f"Il messaggio ha una data nel futuro ({data_giorno(g)}): "
                            "controlla data e ora del PC.")
@@ -368,7 +368,7 @@ class Archivio:
         c = self.dati["contatti"][nome]
         g = oggi()
         if g < c["d"]:
-            raise ErroreTM("La data del PC e' tornata indietro rispetto alle chiavi: "
+            raise ErroreTM("La data del PC è tornata indietro rispetto alle chiavi: "
                            "controlla data e ora.")
         return _avanza(bytes.fromhex(c["k"]), g - c["d"]), g
 
@@ -407,7 +407,7 @@ class Archivio:
         dim_parte = max(1 << 20, min(int(dim_parte), DIM_MAX_PARTE))
         totale = max(1, -(-dim // dim_parte))
         if totale > 9999:
-            raise ErroreTM("Troppe parti: scegli parti piu' grandi.")
+            raise ErroreTM("Troppe parti: scegli parti più grandi.")
         gruppo = secrets.token_bytes(8)
         sigla = gruppo.hex()[:8]
         cifre = max(2, len(str(totale)))
@@ -415,7 +415,7 @@ class Archivio:
         for i in range(1, totale + 1):
             dati = f.read(min(dim_parte, dim - (i - 1) * dim_parte))
             if len(dati) != min(dim_parte, dim - (i - 1) * dim_parte):
-                raise ErroreTM("Un file e' cambiato mentre lo cifravo: riprova.")
+                raise ErroreTM("Un file è cambiato mentre lo cifravo: riprova.")
             blob = self._cifra_parte(k, g, tipo, gruppo, i, totale, dim, nomefile, dati)
             nomeout = (f"TM_{sigla}{ESTENSIONE}" if totale == 1 else
                        f"TM_{sigla}_parte{i:0{cifre}d}di{totale:0{cifre}d}{ESTENSIONE}")
@@ -431,7 +431,7 @@ class Archivio:
     def cifra_testo_file(self, nome, testo, cartella):
         """Il messaggio scritto, come file .tmut: chi lo apre lo vede subito a schermo."""
         if not testo.strip():
-            raise ErroreTM("Non c'e' niente da cifrare.")
+            raise ErroreTM("Non c'è niente da cifrare.")
         k, g = self._chiave_oggi(nome)
         dati = testo.encode("utf-8")
         gruppo = secrets.token_bytes(8)
@@ -442,7 +442,7 @@ class Archivio:
 
     def _apri_parte(self, blob):
         if len(blob) < 9 + 12 + 16 + _BLOCCO_FILE or blob[:4] != FILE_MAGIC:
-            raise ErroreTM("Non e' un file di Testo Mutante, oppure e' rovinato.")
+            raise ErroreTM("Non è un file di Testo Mutante, oppure è rovinato.")
         if blob[4] != _VER:
             raise ErroreTM("Versione del file non supportata: aggiorna l'app.")
         g = struct.unpack(">I", blob[5:9])[0]
@@ -470,10 +470,10 @@ class Archivio:
                     "tipo": tipo, "gruppo": gruppo.hex(), "parte": parte, "totale": totale,
                     "dim": dimtot, "nome": nome_sicuro(nomefile), "dati": memoryview(pt)[o:o + n]}
         if distrutte and distrutte == len(self.dati["contatti"]):
-            raise Scaduto(f"File del {data_giorno(g)}: la chiave di quel giorno e' gia' stata "
-                          "distrutta. Non si puo' piu' aprire.")
-        raise ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non e' per te, "
-                       "oppure e' stato modificato lungo la strada.")
+            raise Scaduto(f"File del {data_giorno(g)}: la chiave di quel giorno è già stata "
+                          "distrutta. Non si può più aprire.")
+        raise ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non è per te, "
+                       "oppure è stato modificato lungo la strada.")
 
     def analizza_file(self, percorsi, progresso=None):
         """Prima passata: apre e verifica ogni .tmut, li raggruppa per file d'origine.
@@ -543,7 +543,7 @@ class Archivio:
 
     def estrai_pacchetto(self, G, cartella, progresso=None):
         """Ricompone un pacchetto ed estrae i file in una sottocartella nuova
-        («Da Mario 26-11-2026 13.17»), cosi' non tocca niente di quello che c'e' gia'.
+        («Da Mario 26-11-2026 13.17»), così non tocca niente di quello che c'è già.
         Restituisce (sottocartella, percorsi creati)."""
         quando = dt.datetime.fromtimestamp(G["scritto"]).strftime("%d-%m-%Y %H.%M")
         sotto = nome_libero(cartella, nome_sicuro(f"Da {G['contatto']} {quando}"), e_cartella=True)
@@ -605,7 +605,7 @@ class Archivio:
     def importa_contatti(self, blob, password):
         """Aggiunge i contatti di un .tmkey. Restituisce (aggiunti, gia_presenti, data_esportazione)."""
         if len(blob) < 25 + 12 + 16 or blob[:4] != _EXP_MAGIC:
-            raise ErroreTM("Non e' un file di esportazione di Testo Mutante (.tmkey).")
+            raise ErroreTM("Non è un file di esportazione di Testo Mutante (.tmkey).")
         if blob[4] != _VER:
             raise ErroreTM("Versione del file non supportata: aggiorna l'app.")
         salt, it = blob[5:21], struct.unpack(">I", blob[21:25])[0]
@@ -703,13 +703,13 @@ class _LettorePacchetto:
                 self._resta = pezzo[1]
             b = self._f.read(min(n - len(out), self._resta))
             if not b and self._resta:
-                raise ErroreTM(f"Il file «{os.path.basename(pezzo[0])}» e' cambiato mentre lo cifravo.")
+                raise ErroreTM(f"Il file «{os.path.basename(pezzo[0])}» è cambiato mentre lo cifravo.")
             out += b
             self._resta -= len(b)
             if self._resta == 0:
                 self._f.close()
                 self._f, self._i = None, self._i + 1
-        # l'intestazione di un file puo' sforare n: il resto lo rimetto davanti
+        # l'intestazione di un file può sforare n: il resto lo rimetto davanti
         if len(out) > n:
             self.pezzi.insert(self._i, bytes(out[n:]))
             del out[n:]
@@ -740,5 +740,5 @@ def dim_leggibile(n):
 
 
 def scade_il(g):
-    """Ultimo giorno in cui un messaggio del giorno g si potra' aprire."""
+    """Ultimo giorno in cui un messaggio del giorno g si potrà aprire."""
     return data_giorno(g + FINESTRA - 1)

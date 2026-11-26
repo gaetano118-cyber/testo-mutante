@@ -1,5 +1,14 @@
 # Novità
 
+## 1.4.1 — 26/11/2026
+- Accenti giusti in tutti i messaggi («può», «è», «c'è» al posto di «puo'», «e'»…).
+- Percorsi mostrati con le barre di Windows, senza miscugli `/` e `\`.
+- Elenco dei file scelti più compatto: non sposta più la scheda.
+- Linguette «Messaggio» e «File» più grandi.
+- `windows/installato.ini` di nuovo con il suo commento (era rimasto vuoto).
+- `tools/schermate_app.py`: crea le schermate dell'app con dati finti.
+- `.gitignore`: esclude le schermate di Windows («Screenshot …»).
+
 ## 1.4.0 — 26/11/2026
 - Più file insieme: si scelgono con Ctrl, o da cartelle diverse con «＋ Aggiungi», e diventano
   un unico pacchetto `.tmut` (diviso in parti se serve). Fino a 1000 file.

@@ -31,7 +31,13 @@ Si parlano tra loro: un messaggio o un file cifrato da una si apre con le altre.
 <p align="center">
   <img src="docs/img/web_file.png" width="640" alt="Un file diviso in tre parti e ricomposto">
 </p>
-<p align="center"><sub>Messaggio decifrato · sul telefono · file da 40 MB diviso in tre parti per la mail e ricomposto</sub></p>
+<p align="center"><sub>Pagina web: messaggio decifrato · sul telefono · scheda File con un pacchetto diviso in tre parti per la mail</sub></p>
+<p align="center">
+  <img src="docs/img/app_messaggio.png" width="420" alt="App per Windows: messaggio decifrato">
+  &nbsp;
+  <img src="docs/img/app_file.png" width="420" alt="App per Windows: più file in un pacchetto">
+</p>
+<p align="center"><sub>App per Windows: messaggio decifrato · più file insieme in un pacchetto</sub></p>
 
 ## In breve
 
@@ -86,6 +92,8 @@ python src/testo_mutante.py
 - `windows\crea_installer.bat` → anche `dist\TestoMutante_Setup_x.y.z.exe`
   (serve [Inno Setup 6](https://jrsoftware.org/isdl.php): `winget install JRSoftware.InnoSetup`).
 - `python tests/prova_motore.py` → prove automatiche del motore crittografico.
+- `python tools\schermate_app.py` → rifà le schermate dell'app in `docs\img` con dati finti
+  (serve `pip install pillow`).
 
 ## Struttura
 
@@ -95,6 +103,7 @@ web/          la pagina web, un solo file HTML autosufficiente
 wordpress/    il plugin WordPress
 windows/      icona, script per EXE e installer (Inno Setup)
 tests/        prove del motore
+tools/        script di servizio (schermate dell'app)
 ```
 
 ## Nota

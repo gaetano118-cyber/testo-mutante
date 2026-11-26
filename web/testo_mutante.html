@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- La pagina non puo' collegarsi a NIENTE: nessun dato esce dal tuo dispositivo -->
+<!-- La pagina non può collegarsi a NIENTE: nessun dato esce dal tuo dispositivo -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -164,7 +164,7 @@
    Ideazione: Gaetano Bonanno - Sviluppo con Claude (Anthropic) - Licenza MIT */
 const TM = (() => {
   "use strict";
-  const VERSIONE = "1.4", PREFISSO = "TM1:", FINE = ":", FINESTRA = 7, FUTURO_OK = 1;
+  const VERSIONE = "1.4.1", PREFISSO = "TM1:", FINE = ":", FINESTRA = 7, FUTURO_OK = 1;
   const VER = 1, BLOCCO = 64, PBKDF2_ITER = 600000, MAGIC = "TMV1";
   const S = crypto.subtle, enc = new TextEncoder();
 
@@ -279,7 +279,7 @@ const TM = (() => {
     }
     async apri(pin) {
       let j;
-      try { j = JSON.parse(this.mem.leggi()); } catch { throw new ErroreTM("L'archivio nel browser e' rovinato."); }
+      try { j = JSON.parse(this.mem.leggi()); } catch { throw new ErroreTM("L'archivio nel browser è rovinato."); }
       const salt = unb64(j.salt), chiave = await Archivio.deriva(pin, salt);
       let pt;
       try {
@@ -313,7 +313,7 @@ const TM = (() => {
     async aggiungiContatto(nome, seed) {
       nome = nome.trim();
       if (!nome) throw new ErroreTM("Scrivi un nome per il contatto.");
-      if (nome in this.dati.contatti) throw new ErroreTM(`Esiste gia' un contatto di nome '${nome}'.`);
+      if (nome in this.dati.contatti) throw new ErroreTM(`Esiste già un contatto di nome '${nome}'.`);
       const base = Math.max(oggi() - (FINESTRA - 1), EPOCA);
       const k = await avanza(await hm(seed, "TM1-origine"), base - EPOCA);
       const n = new Date(), p = x => String(x).padStart(2, "0");
@@ -324,11 +324,11 @@ const TM = (() => {
     async eliminaContatto(nome) { delete this.dati.contatti[nome]; await this.salva(); }
 
     async cifra(nome, testo) {
-      if (!testo.trim()) throw new ErroreTM("Non c'e' niente da cifrare.");
+      if (!testo.trim()) throw new ErroreTM("Non c'è niente da cifrare.");
       if (!(nome in this.dati.contatti)) throw new ErroreTM("Scegli un contatto.");
       await this.aggiorna();
       const c = this.dati.contatti[nome], g = oggi();
-      if (g < c.d) throw new ErroreTM("La data del dispositivo e' tornata indietro rispetto alle chiavi: controlla data e ora.");
+      if (g < c.d) throw new ErroreTM("La data del dispositivo è tornata indietro rispetto alle chiavi: controlla data e ora.");
       const k = await avanza(fromHex(c.k), g - c.d);
       const testa = new Uint8Array(5); testa[0] = VER; new DataView(testa.buffer).setUint32(1, g);
       const nonce = rnd(12);
@@ -340,13 +340,13 @@ const TM = (() => {
       const tok = trovaToken(testo);
       if (tok === null) throw new ErroreTM("Non trovo un testo cifrato (deve iniziare con TM1:).");
       let raw;
-      try { raw = decod(tok); } catch { throw new ErroreTM("Il testo cifrato e' rovinato o incompleto: ricopialo per intero."); }
-      if (raw.length < 5 + 12 + 16 + BLOCCO) throw new ErroreTM("Il testo cifrato e' troppo corto: forse e' stato tagliato.");
+      try { raw = decod(tok); } catch { throw new ErroreTM("Il testo cifrato è rovinato o incompleto: ricopialo per intero."); }
+      if (raw.length < 5 + 12 + 16 + BLOCCO) throw new ErroreTM("Il testo cifrato è troppo corto: forse è stato tagliato.");
       if (raw[0] !== VER) throw new ErroreTM("Versione del messaggio non supportata: aggiorna l'app.");
       const g = new DataView(raw.buffer).getUint32(1);
       await this.aggiorna();
       const o = oggi(), base = o - (FINESTRA - 1);
-      if (g < base) throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno e' stata distrutta. Non si puo' piu' aprire, da nessuno (finestra di ${FINESTRA} giorni).`);
+      if (g < base) throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno è stata distrutta. Non si può più aprire, da nessuno (finestra di ${FINESTRA} giorni).`);
       if (g > o + FUTURO_OK) throw new ErroreTM(`Il messaggio ha una data nel futuro (${dataGiorno(g)}): controlla data e ora del dispositivo.`);
       const testa = raw.slice(0, 5), nonce = raw.slice(5, 17), ct = raw.slice(17);
       const contatti = Object.entries(this.dati.contatti); let distrutte = 0;
@@ -363,8 +363,8 @@ const TM = (() => {
         return { contatto: nome, testo: r.testo, scritto: r.ts, giaLetto: gia, giorno: g };
       }
       if (distrutte && distrutte === contatti.length)
-        throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno e' gia' stata distrutta. Non si puo' piu' aprire.`);
-      throw new ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non e' per te, oppure e' stato modificato lungo la strada.");
+        throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno è già stata distrutta. Non si può più aprire.`);
+      throw new ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non è per te, oppure è stato modificato lungo la strada.");
     }
   }
 
@@ -396,12 +396,12 @@ const TM = (() => {
     if (!(nome in this.dati.contatti)) throw new ErroreTM("Scegli un contatto.");
     await this.aggiorna();
     const c = this.dati.contatti[nome], g = oggi();
-    if (g < c.d) throw new ErroreTM("La data del dispositivo e' tornata indietro rispetto alle chiavi: controlla data e ora.");
+    if (g < c.d) throw new ErroreTM("La data del dispositivo è tornata indietro rispetto alle chiavi: controlla data e ora.");
     return { k: await avanza(fromHex(c.k), g - c.d), g };
   };
   Archivio.prototype._controllaGiorno = function (g) {
     const o = oggi();
-    if (g < o - (FINESTRA - 1)) throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno e' stata distrutta. Non si puo' piu' aprire, da nessuno (finestra di ${FINESTRA} giorni).`);
+    if (g < o - (FINESTRA - 1)) throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno è stata distrutta. Non si può più aprire, da nessuno (finestra di ${FINESTRA} giorni).`);
     if (g > o + FUTURO_OK) throw new ErroreTM(`Il messaggio ha una data nel futuro (${dataGiorno(g)}): controlla data e ora del dispositivo.`);
   };
   async function cifraParte(k, g, tipo, gruppo, parte, totale, dimtot, nomefile, dati) {
@@ -468,13 +468,13 @@ const TM = (() => {
     return out;
   }
   Archivio.prototype.cifraTestoFile = async function (nome, testo) {
-    if (!testo.trim()) throw new ErroreTM("Non c'e' niente da cifrare.");
+    if (!testo.trim()) throw new ErroreTM("Non c'è niente da cifrare.");
     const { k, g } = await this._chiaveOggi(nome), dati = enc.encode(testo), gruppo = rnd(8);
     return { nome: `TM_${toHex(gruppo).slice(0, 8)}${ESTENSIONE}`, giorno: g,
              blob: await cifraParte(k, g, TIPO_TESTO, gruppo, 1, 1, dati.length, "messaggio.txt", dati) };
   };
   Archivio.prototype._apriParte = async function (blob) {
-    if (blob.length < 9 + 12 + 16 + BLOCCO_FILE || !uguali(blob.slice(0, 4), FILE_MAGIC)) throw new ErroreTM("Non e' un file di Testo Mutante, oppure e' rovinato.");
+    if (blob.length < 9 + 12 + 16 + BLOCCO_FILE || !uguali(blob.slice(0, 4), FILE_MAGIC)) throw new ErroreTM("Non è un file di Testo Mutante, oppure è rovinato.");
     if (blob[4] !== VER) throw new ErroreTM("Versione del file non supportata: aggiorna l'app.");
     const g = new DataView(blob.buffer, blob.byteOffset).getUint32(5);
     this._controllaGiorno(g);
@@ -495,8 +495,8 @@ const TM = (() => {
                tipo: pt[16], gruppo: toHex(pt.subarray(17, 25)), parte, totale, dim: Number(dv.getBigUint64(29)),
                nome: nomeSicuro(nomefile), dati: pt.subarray(o + 4, o + 4 + n) };
     }
-    if (distrutte && distrutte === contatti.length) throw new Scaduto(`File del ${dataGiorno(g)}: la chiave di quel giorno e' gia' stata distrutta. Non si puo' piu' aprire.`);
-    throw new ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non e' per te, oppure e' stato modificato lungo la strada.");
+    if (distrutte && distrutte === contatti.length) throw new Scaduto(`File del ${dataGiorno(g)}: la chiave di quel giorno è già stata distrutta. Non si può più aprire.`);
+    throw new ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non è per te, oppure è stato modificato lungo la strada.");
   };
   /** Apre e raggruppa i .tmut scelti. Restituisce { gruppi: [...], errori: [[nome, msg]] }.
       Ogni gruppo: nome, tipo, totale, dim, contatto, scritto, giorno, giaLetto, mancanti, testo?, blob? */
@@ -563,7 +563,7 @@ const TM = (() => {
     return { blob: new Blob([testa, nonce, ct], { type: "application/octet-stream" }), n };
   };
   Archivio.prototype.importaContatti = async function (b, password) {
-    if (b.length < 25 + 12 + 16 || !uguali(b.slice(0, 4), EXP_MAGIC)) throw new ErroreTM("Non e' un file di esportazione di Testo Mutante (.tmkey).");
+    if (b.length < 25 + 12 + 16 || !uguali(b.slice(0, 4), EXP_MAGIC)) throw new ErroreTM("Non è un file di esportazione di Testo Mutante (.tmkey).");
     if (b[4] !== VER) throw new ErroreTM("Versione del file non supportata: aggiorna l'app.");
     const salt = b.slice(5, 21), it = new DataView(b.buffer, b.byteOffset).getUint32(21);
     if (it < 100000 || it > 10000000) throw new ErroreTM("File di esportazione non valido.");

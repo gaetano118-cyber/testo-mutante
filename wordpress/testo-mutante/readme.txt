@@ -3,7 +3,7 @@ Contributors: gaetanobonanno
 Tags: cifratura, crittografia, privacy, messaggi, aes
 Requires at least: 5.8
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: MIT
 
 Messaggi e file cifrati da mandare ovunque: email, WhatsApp, qualsiasi chat.

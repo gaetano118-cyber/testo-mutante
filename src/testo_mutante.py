@@ -52,7 +52,11 @@ def cartella_appdata():
 
 
 def cartella_dati():
-    """Portatile: cartella 'dati' accanto all'app. Installata (o non scrivibile): %APPDATA%\\TestoMutante."""
+    """Portatile: cartella 'dati' accanto all'app. Installata (o non scrivibile): %APPDATA%\\TestoMutante.
+    La variabile d'ambiente TM_DATI la sostituisce (serve allo script delle schermate)."""
+    if os.environ.get("TM_DATI"):
+        os.makedirs(os.environ["TM_DATI"], exist_ok=True)
+        return os.environ["TM_DATI"]
     if installata():
         return cartella_appdata()
     d = os.path.join(cartella_app(), "dati")
@@ -76,6 +80,11 @@ def metti_icona(finestra):
             finestra.iconbitmap(ICONA)
         except tk.TclError:
             pass
+
+
+def vis(p):
+    """Percorso da mostrare: barre tutte uguali (Windows: \\)."""
+    return os.path.normpath(p)
 
 
 def quando(ts):
@@ -113,7 +122,7 @@ class FinestraCrea(Finestrella):
         super().__init__(app, "Crea abbinamento", 620, 470)
         self.seed, codice = M.nuovo_abbinamento()
 
-        self.etichetta("1. Nome del contatto (resta solo sul tuo PC, lui puo' chiamarti come vuole):")
+        self.etichetta("1. Nome del contatto (resta solo sul tuo PC, lui può chiamarti come vuole):")
         self.e_nome = ctk.CTkEntry(self, width=300)
         self.e_nome.pack(anchor="w", padx=20)
 
@@ -128,7 +137,7 @@ class FinestraCrea(Finestrella):
         self.etichetta(
             "⚠ Daglielo DI PERSONA o leggilo in VIDEOCHIAMATA. Non mandarlo sulla chat o sulla mail "
             "dove poi viaggeranno i messaggi.\n"
-            "Chi possiede questo codice puo' calcolare TUTTE le chiavi, passate e future: dopo "
+            "Chi possiede questo codice può calcolare TUTTE le chiavi, passate e future: dopo "
             "l'abbinamento distruggete foglietti, foto e copie. L'app non lo conserva.\n"
             "Se vuoi lo stesso contatto anche su un altro dispositivo (es. il telefono), importalo lì ADESSO.",
             text_color=ARANCIO)
@@ -226,7 +235,7 @@ class FinestraGuida(ctk.CTkToplevel):
                 t.insert("end", riga + "\n", "elenco")
             else:
                 t.insert("end", riga + "\n")
-        t.insert("end", f"\nI tuoi dati, su questo PC: {app.archivio.percorso}\n", "titolo")
+        t.insert("end", f"\nI tuoi dati, su questo PC: {vis(app.archivio.percorso)}\n", "titolo")
         t.configure(state="disabled")
         ctk.CTkButton(self, text="Chiudi", width=120, command=self.destroy).pack(pady=(0, 12))
 
@@ -236,8 +245,8 @@ class FinestraBackup(Finestrella):
         super().__init__(app, "Backup: dati, esportazione e importazione", 640, 640)
         modo = "installata" if installata() else "portatile"
         self.etichetta(f"DOVE STANNO I TUOI DATI (app {modo})", font=ctk.CTkFont(weight="bold"))
-        e = ctk.CTkEntry(self, width=600)
-        e.insert(0, app.archivio.percorso)
+        self.e_percorso = e = ctk.CTkEntry(self, width=600)
+        e.insert(0, vis(app.archivio.percorso))
         e.configure(state="readonly")
         e.pack(anchor="w", padx=20)
         r = ctk.CTkFrame(self, fg_color="transparent")
@@ -290,7 +299,7 @@ class FinestraBackup(Finestrella):
             return
         self.e_pw1.delete(0, "end")
         self.e_pw2.delete(0, "end")
-        self.app.stato(f"✔ Esportati {n} contatti in {p}. Ricorda di cancellarlo dopo l'importazione.", VERDE)
+        self.app.stato(f"✔ Esportati {n} contatti in {vis(p)}. Ricorda di cancellarlo dopo l'importazione.", VERDE)
         self.destroy()
 
     def importa(self):
@@ -444,6 +453,11 @@ class App(ctk.CTk):
         self._crea_scheda_messaggio(self.tabs.add(TAB_MSG))
         self._crea_scheda_file(self.tabs.add(TAB_FILE))
         self.tabs.set(TAB_MSG)
+        try:  # linguette più grandi e leggibili
+            for bottone in self.tabs._segmented_button._buttons_dict.values():
+                bottone.configure(font=ctk.CTkFont(size=15, weight="bold"), height=34, width=150)
+        except (AttributeError, ValueError, tk.TclError):
+            pass
 
         self.l_stato = ctk.CTkLabel(f, text="", anchor="w", justify="left", wraplength=840)
         self.l_stato.grid(row=2, column=0, sticky="ew", pady=(6, 0))
@@ -510,7 +524,7 @@ class App(ctk.CTk):
         ctk.CTkButton(sf, text="✖", width=36, fg_color="gray30", hover_color="gray40",
                       command=self.svuota_file).pack(side="left")
         self.l_file = ctk.CTkLabel(c, text="nessun file scelto", text_color=GRIGIO, anchor="w",
-                                   justify="left", wraplength=470)
+                                   justify="left", wraplength=560)
         self.l_file.grid(row=1, column=1, columnspan=2, sticky="w", padx=6)
         ctk.CTkLabel(c, text="Dividi in parti da:").grid(row=2, column=0, sticky="w", padx=12, pady=10)
         self.om_parti = ctk.CTkOptionMenu(c, values=[e for e, _ in M.DIM_PARTI], width=280)
@@ -678,7 +692,7 @@ class App(ctk.CTk):
         except (M.ErroreTM, OSError) as e:
             self.stato(f"✖ {e}", ROSSO)
             return
-        self.stato(f"✔ Messaggio cifrato per {nome} nel file «{os.path.basename(p)}» in {cartella}. "
+        self.stato(f"✔ Messaggio cifrato per {nome} nel file «{os.path.basename(p)}» in {vis(cartella)}. "
                    f"Allegalo dove vuoi. Si potrà aprire fino al {M.scade_il(g)}.", VERDE)
 
     def incolla(self):
@@ -742,7 +756,7 @@ class App(ctk.CTk):
         except OSError as e:
             self.stato(f"✖ Non riesco a salvare: {e}", ROSSO)
             return
-        self.stato(f"✔ Salvato in {p}", VERDE)
+        self.stato(f"✔ Salvato in {vis(p)}", VERDE)
 
     # -------------------------------------------------------------- azioni file
     def scegli_file(self, aggiungi=False):
@@ -774,11 +788,13 @@ class App(ctk.CTk):
             self.l_file.configure(text="nessun file scelto", text_color=GRIGIO)
         else:
             tot = M.dim_leggibile(sum(os.path.getsize(p) for p in fs if os.path.isfile(p)))
+            corto = lambda n: n if len(n) <= 28 else n[:18] + "…" + n[-8:]  # noqa: E731
             if len(fs) == 1:
-                testo = f"{os.path.basename(fs[0])}  ({tot})"
+                testo = f"{corto(os.path.basename(fs[0]))}  ({tot})"
             else:
-                nomi = ", ".join(os.path.basename(p) for p in fs[:4]) + (", …" if len(fs) > 4 else "")
-                testo = f"{len(fs)} file, {tot} → un pacchetto\n{nomi}"
+                nomi = ", ".join(corto(os.path.basename(p)) for p in fs[:2])
+                altri = f" e altri {len(fs) - 2}" if len(fs) > 2 else ""
+                testo = f"{len(fs)} file, {tot} → un pacchetto\n{nomi}{altri}"
             self.l_file.configure(text=testo, text_color="white")
         self._aggiorna_bottoni()
 
@@ -807,7 +823,7 @@ class App(ctk.CTk):
             for q in parti:
                 self.log(f"   {os.path.basename(q)}  ({M.dim_leggibile(os.path.getsize(q))})")
             n = len(parti)
-            self.log(f"✔ Fatto: {n} file .tmut in {cartella}")
+            self.log(f"✔ Fatto: {n} file .tmut in {vis(cartella)}")
             self.stato(f"✔ {cosa} cifrato per {nome} in {n} file .tmut "
                        f"({'manda tutte le parti' if n > 1 else 'allegalo dove vuoi'}). "
                        f"Si potrà aprire fino al {M.scade_il(g)}.", VERDE)
@@ -885,8 +901,8 @@ class App(ctk.CTk):
                 self.log(f"✖ «{G['nome']}»: {e}")
                 self.stato(f"✖ {e}", ROSSO)
             else:
-                self.log(f"✔ «{G['nome']}» ({M.dim_leggibile(G['dim'])}) {da} → {dest}")
-                self.stato(f"✔ File decifrato e salvato: {dest} — {da}.{avviso}", ARANCIO if avviso else VERDE)
+                self.log(f"✔ «{G['nome']}» ({M.dim_leggibile(G['dim'])}) {da} → {vis(dest)}")
+                self.stato(f"✔ File decifrato e salvato: {vis(dest)} — {da}.{avviso}", ARANCIO if avviso else VERDE)
             self._prossimo_gruppo()
 
         self._lavora(lambda prog: self.archivio.ricomponi(G, dest, prog), fine)
@@ -905,7 +921,7 @@ class App(ctk.CTk):
                 self.stato(f"✖ {e}", ROSSO)
             else:
                 sotto, creati = r
-                self.log(f"✔ Pacchetto di {G['nome']} {da} → {sotto}")
+                self.log(f"✔ Pacchetto di {G['nome']} {da} → {vis(sotto)}")
                 for c in creati:
                     self.log(f"   {os.path.basename(c)}  ({M.dim_leggibile(os.path.getsize(c))})")
                 self.stato(f"✔ {len(creati)} file decifrati nella cartella «{os.path.basename(sotto)}» — {da}. "
