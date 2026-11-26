@@ -21,6 +21,18 @@ TM_718b071d_parte01di03.tmut   TM_718b071d_parte02di03.tmut   TM_718b071d_parte0
 
 Si parlano tra loro: un messaggio o un file cifrato da una si apre con le altre.
 
+## Come si presenta
+
+<p align="center">
+  <img src="docs/img/web_messaggio.png" width="640" alt="Un messaggio decifrato">
+  &nbsp;
+  <img src="docs/img/web_telefono.png" width="210" alt="Sul telefono">
+</p>
+<p align="center">
+  <img src="docs/img/web_file.png" width="640" alt="Un file diviso in tre parti e ricomposto">
+</p>
+<p align="center"><sub>Messaggio decifrato · sul telefono · file da 40 MB diviso in tre parti per la mail e ricomposto</sub></p>
+
 ## In breve
 
 - **Abbinamento** una volta sola per contatto, con un codice di 36 caratteri scambiato di persona
