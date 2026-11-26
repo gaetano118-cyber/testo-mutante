@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Testo Mutante
  * Description:       Messaggi e file cifrati da mandare ovunque (email, WhatsApp, qualsiasi chat). Pubblica la pagina Testo Mutante a un indirizzo dedicato, servita senza tema né altri plugin, e aggiunge lo shortcode [testo_mutante].
- * Version:           1.3.0
+ * Version:           1.4.0
  * Author:            Gaetano Bonanno (ideazione) · Claude / Anthropic (sviluppo)
  * License:           MIT
  * Requires at least: 5.8
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('TM_VERSIONE', '1.3.0');
+define('TM_VERSIONE', '1.4.0');
 define('TM_FILE', __DIR__ . '/assets/testo_mutante.html');
 
 // La stessa regola della pagina, mandata anche dal server: nessun collegamento possibile.

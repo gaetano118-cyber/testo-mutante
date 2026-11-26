@@ -339,7 +339,7 @@ class App(ctk.CTk):
         self._ultima_attivita = time.time()
         self._occupato = False
         self._da_aprire = list(da_aprire or [])
-        self._file_scelto = None
+        self._file_scelti = []
         self._da_ricomporre = []
 
         self.protocol("WM_DELETE_WINDOW", self.esci)
@@ -500,11 +500,17 @@ class App(ctk.CTk):
         # --- cifra
         c = ctk.CTkFrame(t)
         c.grid(row=0, column=0, sticky="ew", pady=(0, 10))
-        ctk.CTkLabel(c, text="CIFRA UN FILE (qualsiasi tipo)", font=grassetto).grid(
+        ctk.CTkLabel(c, text="CIFRA FILE (qualsiasi tipo, anche più di uno)", font=grassetto).grid(
             row=0, column=0, columnspan=3, sticky="w", padx=12, pady=(10, 6))
-        ctk.CTkButton(c, text="📁 Scegli file…", width=140, command=self.scegli_file).grid(
-            row=1, column=0, sticky="w", padx=12)
-        self.l_file = ctk.CTkLabel(c, text="nessun file scelto", text_color=GRIGIO, anchor="w")
+        sf = ctk.CTkFrame(c, fg_color="transparent")
+        sf.grid(row=1, column=0, sticky="w", padx=12)
+        ctk.CTkButton(sf, text="📁 Scegli file…", width=130, command=self.scegli_file).pack(side="left")
+        ctk.CTkButton(sf, text="＋ Aggiungi", width=100, command=lambda: self.scegli_file(aggiungi=True)).pack(
+            side="left", padx=6)
+        ctk.CTkButton(sf, text="✖", width=36, fg_color="gray30", hover_color="gray40",
+                      command=self.svuota_file).pack(side="left")
+        self.l_file = ctk.CTkLabel(c, text="nessun file scelto", text_color=GRIGIO, anchor="w",
+                                   justify="left", wraplength=470)
         self.l_file.grid(row=1, column=1, columnspan=2, sticky="w", padx=6)
         ctk.CTkLabel(c, text="Dividi in parti da:").grid(row=2, column=0, sticky="w", padx=12, pady=10)
         self.om_parti = ctk.CTkOptionMenu(c, values=[e for e, _ in M.DIM_PARTI], width=280)
@@ -514,8 +520,9 @@ class App(ctk.CTk):
                                           font=ctk.CTkFont(size=14, weight="bold"), command=self.cifra_file)
         self.b_cifra_file.grid(row=2, column=2, sticky="e", padx=12)
         c.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(c, text="WhatsApp accetta documenti fino a 2 GB; la mail di solito sta sotto i 20-25 MB. "
-                             "Il nome del file viaggia cifrato.",
+        ctk.CTkLabel(c, text="Più file scelti insieme diventano un unico pacchetto: chi lo apre li ritrova tutti "
+                             "in una cartella. WhatsApp accetta documenti fino a 2 GB; la mail di solito sta sotto "
+                             "i 20-25 MB. I nomi dei file viaggiano cifrati.",
                      text_color=GRIGIO, wraplength=780, justify="left").grid(
             row=3, column=0, columnspan=3, sticky="w", padx=12, pady=(0, 10))
 
@@ -591,7 +598,7 @@ class App(ctk.CTk):
             self.l_modo.configure(text=f"testo in chiaro → verrà CIFRATO per {nome}", text_color=GRIGIO)
             self.b_esegui.configure(text=f"🔒 Cifra per {nome}", state="normal")
             self.b_infile.configure(state="normal")
-        stato_f = "normal" if (nome and self._file_scelto and not self._occupato) else "disabled"
+        stato_f = "normal" if (nome and self._file_scelti and not self._occupato) else "disabled"
         self.b_cifra_file.configure(state=stato_f, text=f"🔒 Cifra file per {nome}" if nome else "🔒 Cifra file")
         self.b_apri_tmut.configure(state="disabled" if self._occupato else "normal")
         if self._occupato:
@@ -738,31 +745,58 @@ class App(ctk.CTk):
         self.stato(f"✔ Salvato in {p}", VERDE)
 
     # -------------------------------------------------------------- azioni file
-    def scegli_file(self):
-        p = filedialog.askopenfilename(parent=self, title="Scegli il file da cifrare")
-        if not p:
+    def scegli_file(self, aggiungi=False):
+        ps = filedialog.askopenfilenames(parent=self, title="Scegli i file da cifrare (anche più di uno, con Ctrl)")
+        if not ps:
             return
-        dim = os.path.getsize(p)
-        if dim > M.DIM_MAX_TOTALE:
-            self.stato(f"✖ File troppo grande: massimo {M.DIM_MAX_TOTALE >> 30} GB.", ROSSO)
+        scelti = list(self._file_scelti) if aggiungi else []
+        for p in ps:
+            p = os.path.abspath(p)
+            if p not in scelti:
+                scelti.append(p)
+        tot = sum(os.path.getsize(p) for p in scelti)
+        if tot > M.DIM_MAX_TOTALE:
+            self.stato(f"✖ Troppo grande: massimo {M.DIM_MAX_TOTALE >> 30} GB in tutto.", ROSSO)
             return
-        self._file_scelto = p
-        self.l_file.configure(text=f"{os.path.basename(p)}  ({M.dim_leggibile(dim)})", text_color="white")
+        if len(scelti) > M.MAX_FILE_PACCHETTO:
+            self.stato(f"✖ Troppi file: massimo {M.MAX_FILE_PACCHETTO}.", ROSSO)
+            return
+        self._file_scelti = scelti
+        self._mostra_scelti()
+
+    def svuota_file(self):
+        self._file_scelti = []
+        self._mostra_scelti()
+
+    def _mostra_scelti(self):
+        fs = self._file_scelti
+        if not fs:
+            self.l_file.configure(text="nessun file scelto", text_color=GRIGIO)
+        else:
+            tot = M.dim_leggibile(sum(os.path.getsize(p) for p in fs if os.path.isfile(p)))
+            if len(fs) == 1:
+                testo = f"{os.path.basename(fs[0])}  ({tot})"
+            else:
+                nomi = ", ".join(os.path.basename(p) for p in fs[:4]) + (", …" if len(fs) > 4 else "")
+                testo = f"{len(fs)} file, {tot} → un pacchetto\n{nomi}"
+            self.l_file.configure(text=testo, text_color="white")
         self._aggiorna_bottoni()
 
     def cifra_file(self):
-        nome, p = self._contatto(), self._file_scelto
-        if not nome or not p or self._occupato:
+        nome, fs = self._contatto(), list(self._file_scelti)
+        if not nome or not fs or self._occupato:
             return
-        if not os.path.isfile(p):
-            self.stato("✖ Il file scelto non esiste più.", ROSSO)
+        spariti = [os.path.basename(p) for p in fs if not os.path.isfile(p)]
+        if spariti:
+            self.stato("✖ Questi file non esistono più: " + ", ".join(spariti), ROSSO)
             return
         dim_parte = dict(M.DIM_PARTI)[self.om_parti.get()]
-        cartella = filedialog.askdirectory(parent=self, initialdir=os.path.dirname(p),
+        cartella = filedialog.askdirectory(parent=self, initialdir=os.path.dirname(fs[0]),
                                            title="Dove salvo i file cifrati?")
         if not cartella:
             return
-        self.log(f"— Cifro «{os.path.basename(p)}» per {nome}…")
+        cosa = f"«{os.path.basename(fs[0])}»" if len(fs) == 1 else f"{len(fs)} file (pacchetto)"
+        self.log(f"— Cifro {cosa} per {nome}…")
 
         def fine(r, e):
             if e is not None:
@@ -773,15 +807,17 @@ class App(ctk.CTk):
             for q in parti:
                 self.log(f"   {os.path.basename(q)}  ({M.dim_leggibile(os.path.getsize(q))})")
             n = len(parti)
-            self.log(f"✔ Fatto: {n} file in {cartella}")
-            self.stato(f"✔ «{os.path.basename(p)}» cifrato per {nome} in {n} file .tmut "
+            self.log(f"✔ Fatto: {n} file .tmut in {cartella}")
+            self.stato(f"✔ {cosa} cifrato per {nome} in {n} file .tmut "
                        f"({'manda tutte le parti' if n > 1 else 'allegalo dove vuoi'}). "
                        f"Si potrà aprire fino al {M.scade_il(g)}.", VERDE)
-            self._file_scelto = None
-            self.l_file.configure(text="nessun file scelto", text_color=GRIGIO)
-            self._aggiorna_bottoni()
+            self.svuota_file()
 
-        self._lavora(lambda prog: self.archivio.cifra_file(nome, p, dim_parte, cartella, prog), fine)
+        if len(fs) == 1:
+            lavoro = lambda prog: self.archivio.cifra_file(nome, fs[0], dim_parte, cartella, prog)  # noqa: E731
+        else:
+            lavoro = lambda prog: self.archivio.cifra_pacchetto(nome, fs, dim_parte, cartella, prog)  # noqa: E731
+        self._lavora(lavoro, fine)
 
     def scegli_tmut(self):
         ps = filedialog.askopenfilenames(parent=self, title="Scegli i file .tmut (tutte le parti)",
@@ -834,6 +870,9 @@ class App(ctk.CTk):
             self._prossimo_gruppo()
             return
         primo = G["parti"][1]
+        if G["tipo"] == M.TIPO_PACCHETTO:
+            self._estrai(G, da, avviso, os.path.dirname(primo))
+            return
         dest = filedialog.asksaveasfilename(parent=self, title="Dove salvo il file decifrato?",
                                             initialdir=os.path.dirname(primo), initialfile=G["nome"])
         if not dest:
@@ -851,6 +890,34 @@ class App(ctk.CTk):
             self._prossimo_gruppo()
 
         self._lavora(lambda prog: self.archivio.ricomponi(G, dest, prog), fine)
+
+    def _estrai(self, G, da, avviso, vicino):
+        cartella = filedialog.askdirectory(parent=self, initialdir=vicino,
+                                           title=f"Dove metto i {G['nome']}? (creo una cartella nuova lì dentro)")
+        if not cartella:
+            self.log(f"   Pacchetto di {G['nome']}: estrazione annullata.")
+            self._prossimo_gruppo()
+            return
+
+        def fine(r, e):
+            if e is not None:
+                self.log(f"✖ Pacchetto di {G['nome']}: {e}")
+                self.stato(f"✖ {e}", ROSSO)
+            else:
+                sotto, creati = r
+                self.log(f"✔ Pacchetto di {G['nome']} {da} → {sotto}")
+                for c in creati:
+                    self.log(f"   {os.path.basename(c)}  ({M.dim_leggibile(os.path.getsize(c))})")
+                self.stato(f"✔ {len(creati)} file decifrati nella cartella «{os.path.basename(sotto)}» — {da}. "
+                           f"Ricorda che sono in chiaro.{avviso}", ARANCIO if avviso else VERDE)
+                if sys.platform == "win32":
+                    try:
+                        os.startfile(sotto)
+                    except OSError:
+                        pass
+            self._prossimo_gruppo()
+
+        self._lavora(lambda prog: self.archivio.estrai_pacchetto(G, cartella, prog), fine)
 
     # ---------------------------------------------------------------- appunti
     def copia_uscita(self):
@@ -901,7 +968,7 @@ class App(ctk.CTk):
             return
         self._svuota_appunti()
         self.archivio.chiudi()
-        self._file_scelto = None
+        self._file_scelti = []
         for w in self.winfo_children():
             if isinstance(w, ctk.CTkToplevel):
                 w.destroy()

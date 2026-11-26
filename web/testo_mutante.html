@@ -133,12 +133,15 @@
 
   <div id="pannelloFile" class="pannello nascosto">
     <div class="riquadro">
-      <span class="etich">CIFRA UN FILE (qualsiasi tipo)</span>
-      <div class="riga"><button id="bScegliFile">📁 Scegli file…</button><span id="lFile" class="neu">nessun file scelto</span>
-        <input id="fileDaCifrare" type="file" class="nascosto"></div>
+      <span class="etich">CIFRA FILE (qualsiasi tipo, anche più di uno)</span>
+      <div class="riga"><button id="bScegliFile">📁 Scegli file…</button><button id="bAggiungiFile">＋ Aggiungi</button>
+        <button id="bSvuotaFile" class="grigio" title="Togli i file scelti">✖</button>
+        <span id="lFile" class="neu">nessun file scelto</span>
+        <input id="fileDaCifrare" type="file" multiple class="nascosto"></div>
       <div class="riga"><span>Dividi in parti da:</span><select id="selParti"></select>
         <button id="bCifraFile" style="margin-left:auto;font-weight:700">🔒 Cifra file</button></div>
-      <div class="nota">WhatsApp accetta documenti fino a 2 GB; la mail di solito sta sotto i 20-25 MB. Il nome del file viaggia cifrato.
+      <div class="nota">WhatsApp accetta documenti fino a 2 GB; la mail di solito sta sotto i 20-25 MB. I nomi dei file viaggiano cifrati.
+        Più file scelti insieme diventano un unico pacchetto: chi lo apre li ritrova tutti.
         Nel browser fino a 500 MB, con l'app per PC fino a 4 GB.</div>
       <div id="listaParti" class="elenco"></div>
     </div>
@@ -161,7 +164,7 @@
    Ideazione: Gaetano Bonanno - Sviluppo con Claude (Anthropic) - Licenza MIT */
 const TM = (() => {
   "use strict";
-  const VERSIONE = "1.3", PREFISSO = "TM1:", FINE = ":", FINESTRA = 7, FUTURO_OK = 1;
+  const VERSIONE = "1.4", PREFISSO = "TM1:", FINE = ":", FINESTRA = 7, FUTURO_OK = 1;
   const VER = 1, BLOCCO = 64, PBKDF2_ITER = 600000, MAGIC = "TMV1";
   const S = crypto.subtle, enc = new TextEncoder();
 
@@ -370,7 +373,7 @@ const TM = (() => {
   const DIM_MAX_PARTE = 500 * 1048576, DIM_MAX_TOTALE = 500 * 1048576;   // nel browser: 500 MB in tutto
   const DIM_PARTI = [["18 MB — va bene anche per la mail", 18 * 1048576], ["10 MB", 10 * 1048576],
                      ["95 MB", 95 * 1048576], ["Non dividere (fino a 500 MB)", DIM_MAX_PARTE]];
-  const TIPO_TESTO = 0, TIPO_FILE = 1;
+  const TIPO_TESTO = 0, TIPO_FILE = 1, TIPO_PACCHETTO = 2, PK_MAGIC = enc.encode("TMPK"), MAX_FILE_PACCHETTO = 1000;
   const chiaveFile = k => hm(k, "TM1-file");
 
   function nomeSicuro(n) {
@@ -417,20 +420,53 @@ const TM = (() => {
   }
 
   /** Cifra un File del browser. Restituisce { parti: [{nome, blob}], giorno }. */
-  Archivio.prototype.cifraFile = async function (nome, file, dimParte, progresso) {
+  Archivio.prototype.cifraFile = function (nome, file, dimParte, progresso) {
+    return this._cifraBlob(nome, file, file.name, TIPO_FILE, dimParte, progresso);
+  };
+  /** Piu' file insieme in un unico pacchetto (stesso formato dell'app per PC). */
+  Archivio.prototype.cifraPacchetto = function (nome, files, dimParte, progresso) {
+    if (!files.length) throw new ErroreTM("Scegli almeno un file.");
+    if (files.length > MAX_FILE_PACCHETTO) throw new ErroreTM(`Troppi file: massimo ${MAX_FILE_PACCHETTO} per pacchetto.`);
+    const testa = new Uint8Array(8); testa.set(PK_MAGIC); new DataView(testa.buffer).setUint32(4, files.length);
+    const pezzi = [testa], usati = new Set();
+    for (const f of files) {
+      let n = f.name, i = 2; const p = n.lastIndexOf("."), base = p > 0 ? n.slice(0, p) : n, est = p > 0 ? n.slice(p) : "";
+      while (usati.has(n.toLowerCase())) n = `${base} (${i++})${est}`;
+      usati.add(n.toLowerCase());
+      const nb = troncaUtf8(n, 240), h = new Uint8Array(2 + nb.length + 8), dv = new DataView(h.buffer);
+      dv.setUint16(0, nb.length); h.set(nb, 2); dv.setBigUint64(2 + nb.length, BigInt(f.size));
+      pezzi.push(h, f);
+    }
+    return this._cifraBlob(nome, new Blob(pezzi), `${files.length} file`, TIPO_PACCHETTO, dimParte, progresso);
+  };
+  Archivio.prototype._cifraBlob = async function (nome, file, nomefile, tipo, dimParte, progresso) {
     const { k, g } = await this._chiaveOggi(nome);
-    if (file.size > DIM_MAX_TOTALE) throw new ErroreTM(`Il file e' troppo grande per il browser: massimo ${DIM_MAX_TOTALE / 1048576} MB (l'app per PC arriva a 4 GB).`);
+    if (file.size > DIM_MAX_TOTALE) throw new ErroreTM(`Troppo grande per il browser: massimo ${DIM_MAX_TOTALE / 1048576} MB (l'app per PC arriva a 4 GB).`);
     dimParte = Math.max(1048576, Math.min(dimParte, DIM_MAX_PARTE));
     const totale = Math.max(1, Math.ceil(file.size / dimParte)), gruppo = rnd(8), sigla = toHex(gruppo).slice(0, 8);
     const cifre = Math.max(2, String(totale).length), z = n => String(n).padStart(cifre, "0"), parti = [];
     for (let i = 1; i <= totale; i++) {
       const dati = new Uint8Array(await file.slice((i - 1) * dimParte, i * dimParte).arrayBuffer());
       parti.push({ nome: totale === 1 ? `TM_${sigla}${ESTENSIONE}` : `TM_${sigla}_parte${z(i)}di${z(totale)}${ESTENSIONE}`,
-                   blob: await cifraParte(k, g, TIPO_FILE, gruppo, i, totale, file.size, file.name, dati) });
+                   blob: await cifraParte(k, g, tipo, gruppo, i, totale, file.size, nomefile, dati) });
       if (progresso) progresso(i / totale);
     }
     return { parti, giorno: g };
   };
+  /** Dal pacchetto ricomposto ai singoli file: [{nome, blob}]. */
+  async function estraiPacchetto(blob) {
+    const leggi = async (da, n) => new Uint8Array(await blob.slice(da, da + n).arrayBuffer());
+    if (!uguali(await leggi(0, 4), PK_MAGIC)) throw new ErroreTM("Pacchetto non valido.");
+    const n = new DataView((await leggi(4, 4)).buffer).getUint32(0), out = []; let pos = 8;
+    for (let i = 0; i < n; i++) {
+      const ln = new DataView((await leggi(pos, 2)).buffer).getUint16(0); pos += 2;
+      const nomeF = nomeSicuro(new TextDecoder().decode(await leggi(pos, ln))); pos += ln;
+      const dim = Number(new DataView((await leggi(pos, 8)).buffer).getBigUint64(0)); pos += 8;
+      if (pos + dim > blob.size) throw new ErroreTM("Pacchetto troncato.");
+      out.push({ nome: nomeF, blob: blob.slice(pos, pos + dim, "application/octet-stream") }); pos += dim;
+    }
+    return out;
+  }
   Archivio.prototype.cifraTestoFile = async function (nome, testo) {
     if (!testo.trim()) throw new ErroreTM("Non c'e' niente da cifrare.");
     const { k, g } = await this._chiaveOggi(nome), dati = enc.encode(testo), gruppo = rnd(8);
@@ -496,6 +532,10 @@ const TM = (() => {
         if (pezzi.reduce((s, x) => s + x.length, 0) !== G.dim) { errori.push([G.nome, "La dimensione ricostruita non corrisponde: file incompleto."]); continue; }
         if (G.tipo === TIPO_TESTO) G.testo = new TextDecoder().decode(pezzi[0]);
         else G.blob = new Blob(pezzi, { type: "application/octet-stream" });
+        if (G.tipo === TIPO_PACCHETTO) {
+          try { G.file = await estraiPacchetto(G.blob); }
+          catch (e) { if (!(e instanceof ErroreTM)) throw e; errori.push([G.nome, e.message]); continue; }
+        }
       }
       delete G.parti;
       out.push(G);
@@ -548,7 +588,7 @@ const TM = (() => {
   };
 
   return { VERSIONE, FINESTRA, ESTENSIONE_CHIAVI, ErroreTM, PinErrato, Scaduto, Archivio, oggi, dataGiorno, scadeIl,
-           trovaToken, nuovoAbbinamento, leggiCodice, ESTENSIONE, DIM_PARTI, DIM_MAX_TOTALE, TIPO_TESTO,
+           trovaToken, nuovoAbbinamento, leggiCodice, ESTENSIONE, DIM_PARTI, DIM_MAX_TOTALE, TIPO_TESTO, TIPO_PACCHETTO,
            dimLeggibile, _test: { ordinale } };
 })();
 if (typeof module !== "undefined") module.exports = TM;
@@ -557,7 +597,7 @@ if (typeof module !== "undefined") module.exports = TM;
 <script>
 (() => {
 "use strict";
-const GUIDA = "## Cos'è Testo Mutante\nTesto Mutante cifra messaggi e file da mandare dove vuoi: email, WhatsApp, Telegram, una chiavetta. Il canale non conta: chi intercetta vede solo caratteri senza senso. Può aprirli solo il contatto con cui ti sei abbinato, e solo per 7 giorni.\nEsiste in tre forme che si parlano tra loro:\n• l'app per Windows, portatile o installata;\n• la pagina web, online o scaricata, anche sul telefono;\n• il plugin per WordPress, che pubblica la pagina web su un sito.\n\n## L'abbinamento, passo per passo\nPrima di scambiarvi qualsiasi cosa, tu e il tuo contatto dovete abbinarvi. Si fa una volta sola.\n1. Uno dei due preme «＋ Abbina», scrive un nome per l'altro e ottiene un codice di 36 caratteri, tipo KPAS-GY7T-DOJR-…\n2. Glielo comunica DI PERSONA, a voce, oppure leggendolo in VIDEOCHIAMATA. Non per mail o chat: il codice è la chiave di tutto, e chi lo intercetta potrebbe leggere i vostri messaggi.\n3. L'altro preme «⤓ Importa codice», scrive un nome per te e digita il codice. Trattini, spazi, maiuscole e minuscole non contano. Le ultime 4 lettere sono un controllo: se sbaglia anche una sola lettera, l'app se ne accorge.\n4. Chi ha creato il codice preme «Salva contatto».\n5. Provate subito: uno cifra un «ciao», l'altro lo decifra. Se funziona, siete abbinati.\n6. Distruggete il codice: foglietti, foto, note, file di testo. L'app non lo conserva.\nCosa succede dietro: il codice è un segreto casuale di 160 bit. Da quel segreto entrambi calcolate la stessa catena di chiavi, una per ogni giorno. L'app tiene solo le chiavi che servono (gli ultimi 7 giorni) e ogni giorno distrugge la più vecchia. Il codice invece permette di ricalcolarle tutte, passate e future: per questo va distrutto.\nIl nome del contatto è solo tuo e non viaggia nei messaggi: tu puoi chiamarlo «Mario», lui può chiamarti «Gae».\nStesso contatto su più dispositivi (per esempio PC e telefono): importa il codice su tutti prima di distruggerlo, oppure usa l'esportazione (vedi più avanti).\n\n## Messaggi\nScrivi nel riquadro INGRESSO, scegli con chi parli e premi «Cifra» (o Ctrl+Invio). Nell'USCITA compare un blocco che inizia con TM1: e finisce con i due punti: copialo e incollalo dove vuoi. Contiene solo lettere, cifre, + e -, così le chat non lo rovinano; può anche arrivare spezzato su più righe.\nChi riceve lo incolla nell'INGRESSO: l'app lo riconosce da sola e il pulsante diventa «Decifra». Sotto compare chi l'ha scritto, quando, e fino a quando si potrà aprire.\nIn alternativa, «Cifra in un file .tmut» mette il messaggio dentro un file da allegare: chi lo apre lo vede subito a schermo.\n\n## File\nNella scheda File scegli un file qualsiasi (foto, PDF, video, documenti), la dimensione delle parti e premi «Cifra file». Ottieni uno o più file .tmut, tipo TM_718b071d_parte01di03.tmut. Il nome originale viaggia cifrato.\n• 18 MB: va bene anche per la mail (gli allegati di solito si fermano a 20-25 MB).\n• WhatsApp accetta documenti fino a 2 GB: lì puoi anche non dividere.\n• Limiti: 4 GB per file con l'app, 500 MB con la pagina web.\nChi riceve sceglie TUTTE le parti insieme (nella pagina web può anche trascinarle) e riottiene il file originale, col suo nome. Se ne manca una, l'app dice quale. Con l'app installata basta un doppio clic su una sola parte: le altre le trova da sola nella stessa cartella.\nIl file decifrato che salvi è in chiaro: cancellalo quando non ti serve più.\n\n## Dove stanno i tuoi dati\nTesto Mutante conserva un solo archivio. Dentro ci sono i tuoi contatti con la loro chiave del giorno e l'elenco dei messaggi già aperti (serve ad avvisarti dei riusi e si svuota da solo dopo 7 giorni). Non ci sono messaggi, file o codici di abbinamento.\nL'archivio è cifrato con il tuo PIN (AES-256-GCM). Il PIN non viene salvato da nessuna parte: se lo dimentichi non si recupera nulla e dovete rifare gli abbinamenti.\n• App portatile: file testo_mutante.dat nella cartella «dati» accanto a TestoMutante.exe. Copiando la cartella dell'app, per esempio su una chiavetta, ti porti dietro tutto.\n• App installata: file testo_mutante.dat in %APPDATA%\\TestoMutante (incolla questo percorso nella barra di Esplora file). Quando disinstalli, ti viene chiesto se cancellarlo.\n• Pagina web: nella memoria del browser (localStorage) legata al sito da cui l'hai aperta, o al file se l'hai aperta dal disco. Se cancelli i dati del browser per quel sito, contatti e chiavi spariscono.\nIl percorso esatto lo vedi sempre in «⇅ Backup».\n\n## Esportare e importare i contatti\nServe per passare a un nuovo PC, per avere gli stessi contatti su PC e telefono, o come copia di sicurezza. App e pagina web usano lo stesso formato.\n1. «⇅ Backup» → scegli una password (almeno 10 caratteri) → «Esporta». Ottieni un file .tmkey.\n2. Sull'altro dispositivo: «⇅ Backup» → «Importa», scegli il file e scrivi la password.\n3. Cancella il file .tmkey.\nSe un contatto c'è già, non viene duplicato; se c'è un omonimo diverso, quello importato prende il nome «Mario (2)».\nAttenzione: il file .tmkey contiene le chiavi dei tuoi contatti. Chi lo ha e conosce la password può leggere i messaggi degli ultimi giorni e tutti quelli FUTURI, finché non rifate l'abbinamento. Usa una password lunga, non mandarlo per mail o chat e cancellalo appena hai importato.\n\n## Perché dopo 7 giorni non si apre più\nOgni giorno la chiave avanza con una funzione a senso unico e quella vecchia viene distrutta: da oggi non si torna a ieri. I messaggi più vecchi di 7 giorni rimasti nelle chat diventano illeggibili per tutti, anche per voi due e anche per chi un giorno dovesse rubare il PC.\nIl giorno cambia all'1:00 di notte in inverno e alle 2:00 in estate: l'app usa l'ora universale (UTC), uguale in tutto il mondo.\nSe la data del dispositivo è molto sbagliata, l'app se ne accorge e avvisa.\n\n## Avvisi che puoi vedere\n• «L'hai GIÀ aperto prima»: ti hanno rimandato un messaggio che avevi già letto. Può essere innocuo, oppure qualcuno che lo riusa fuori contesto.\n• «Nessuno dei tuoi contatti riesce ad aprirlo»: non è per te, oppure è stato modificato anche di un solo carattere.\n• «La chiave di quel giorno è stata distrutta»: è più vecchio di 7 giorni.\n• «Mancano le parti»: non hai scelto tutte le parti del file.\n\n## Sicurezza: cosa protegge e cosa no\nProtegge il contenuto e il nome dei file da chiunque li intercetti; protegge i messaggi vecchi anche se un giorno ti rubano il PC o il PIN; rifiuta qualsiasi modifica, anche di un solo byte.\nNon protegge:\n• da chi usa il tuo dispositivo mentre l'app è sbloccata: usa «🔒 Blocca» (si blocca da sola dopo 10 minuti);\n• quello che copi o salvi in chiaro: gli appunti si svuotano dopo 30 secondi, ma la cronologia appunti di Windows (Win+V) e le tastiere del telefono possono tenerne una copia;\n• i metadati: la chat vede chi manda qualcosa a chi, quando e quanto pesa;\n• da un dispositivo già infetto da programmi spia.\nTecnica: AES-256-GCM; chiave giornaliera derivata con HMAC-SHA256; PIN protetto con scrypt (app) o PBKDF2-SHA256 (pagina web e file .tmkey). I dettagli sono in FORMATO.md.\n\n## Crediti\nIdeazione: Gaetano Bonanno · Sviluppo con Claude (Anthropic) · Licenza MIT.\nProgramma gratuito, senza assistenza e senza garanzia.\n";
+const GUIDA = "## Cos'è Testo Mutante\nTesto Mutante cifra messaggi e file da mandare dove vuoi: email, WhatsApp, Telegram, una chiavetta. Il canale non conta: chi intercetta vede solo caratteri senza senso. Può aprirli solo il contatto con cui ti sei abbinato, e solo per 7 giorni.\nEsiste in tre forme che si parlano tra loro:\n• l'app per Windows, portatile o installata;\n• la pagina web, online o scaricata, anche sul telefono;\n• il plugin per WordPress, che pubblica la pagina web su un sito.\n\n## L'abbinamento, passo per passo\nPrima di scambiarvi qualsiasi cosa, tu e il tuo contatto dovete abbinarvi. Si fa una volta sola.\n1. Uno dei due preme «＋ Abbina», scrive un nome per l'altro e ottiene un codice di 36 caratteri, tipo KPAS-GY7T-DOJR-…\n2. Glielo comunica DI PERSONA, a voce, oppure leggendolo in VIDEOCHIAMATA. Non per mail o chat: il codice è la chiave di tutto, e chi lo intercetta potrebbe leggere i vostri messaggi.\n3. L'altro preme «⤓ Importa codice», scrive un nome per te e digita il codice. Trattini, spazi, maiuscole e minuscole non contano. Le ultime 4 lettere sono un controllo: se sbaglia anche una sola lettera, l'app se ne accorge.\n4. Chi ha creato il codice preme «Salva contatto».\n5. Provate subito: uno cifra un «ciao», l'altro lo decifra. Se funziona, siete abbinati.\n6. Distruggete il codice: foglietti, foto, note, file di testo. L'app non lo conserva.\nCosa succede dietro: il codice è un segreto casuale di 160 bit. Da quel segreto entrambi calcolate la stessa catena di chiavi, una per ogni giorno. L'app tiene solo le chiavi che servono (gli ultimi 7 giorni) e ogni giorno distrugge la più vecchia. Il codice invece permette di ricalcolarle tutte, passate e future: per questo va distrutto.\nIl nome del contatto è solo tuo e non viaggia nei messaggi: tu puoi chiamarlo «Mario», lui può chiamarti «Gae».\nStesso contatto su più dispositivi (per esempio PC e telefono): importa il codice su tutti prima di distruggerlo, oppure usa l'esportazione (vedi più avanti).\n\n## Messaggi\nScrivi nel riquadro INGRESSO, scegli con chi parli e premi «Cifra» (o Ctrl+Invio). Nell'USCITA compare un blocco che inizia con TM1: e finisce con i due punti: copialo e incollalo dove vuoi. Contiene solo lettere, cifre, + e -, così le chat non lo rovinano; può anche arrivare spezzato su più righe.\nChi riceve lo incolla nell'INGRESSO: l'app lo riconosce da sola e il pulsante diventa «Decifra». Sotto compare chi l'ha scritto, quando, e fino a quando si potrà aprire.\nIn alternativa, «Cifra in un file .tmut» mette il messaggio dentro un file da allegare: chi lo apre lo vede subito a schermo.\n\n## File\nNella scheda File scegli uno o più file qualsiasi (foto, PDF, video, documenti), la dimensione delle parti e premi «Cifra file». Ottieni uno o più file .tmut, tipo TM_718b071d_parte01di03.tmut. I nomi originali viaggiano cifrati.\nPiù file insieme: nella finestra di scelta selezionali tenendo premuto Ctrl; per prenderli da cartelle diverse usa «＋ Aggiungi» (e «✖» per ricominciare). Diventano un unico pacchetto.\n• 18 MB: va bene anche per la mail (gli allegati di solito si fermano a 20-25 MB).\n• WhatsApp accetta documenti fino a 2 GB: lì puoi anche non dividere.\n• Limiti: 4 GB in tutto con l'app, 500 MB con la pagina web; fino a 1000 file per pacchetto.\nChi riceve sceglie TUTTE le parti insieme (nella pagina web può anche trascinarle) e riottiene il file originale, col suo nome. Se ne manca una, l'app dice quale. Un pacchetto, con l'app, viene estratto in una cartella nuova («Da Mario 26-11-2026 15.02») dentro quella che scegli, così non si mescola con altri file; nella pagina web ogni file ha il suo pulsante Salva, più «Salva tutti». Con l'app installata basta un doppio clic su una sola parte: le altre le trova da sola nella stessa cartella.\nIl file decifrato che salvi è in chiaro: cancellalo quando non ti serve più.\n\n## Dove stanno i tuoi dati\nTesto Mutante conserva un solo archivio. Dentro ci sono i tuoi contatti con la loro chiave del giorno e l'elenco dei messaggi già aperti (serve ad avvisarti dei riusi e si svuota da solo dopo 7 giorni). Non ci sono messaggi, file o codici di abbinamento.\nL'archivio è cifrato con il tuo PIN (AES-256-GCM). Il PIN non viene salvato da nessuna parte: se lo dimentichi non si recupera nulla e dovete rifare gli abbinamenti.\n• App portatile: file testo_mutante.dat nella cartella «dati» accanto a TestoMutante.exe. Copiando la cartella dell'app, per esempio su una chiavetta, ti porti dietro tutto.\n• App installata: file testo_mutante.dat in %APPDATA%\\TestoMutante (incolla questo percorso nella barra di Esplora file). Quando disinstalli, ti viene chiesto se cancellarlo.\n• Pagina web: nella memoria del browser (localStorage) legata al sito da cui l'hai aperta, o al file se l'hai aperta dal disco. Se cancelli i dati del browser per quel sito, contatti e chiavi spariscono.\nIl percorso esatto lo vedi sempre in «⇅ Backup».\n\n## Esportare e importare i contatti\nServe per passare a un nuovo PC, per avere gli stessi contatti su PC e telefono, o come copia di sicurezza. App e pagina web usano lo stesso formato.\n1. «⇅ Backup» → scegli una password (almeno 10 caratteri) → «Esporta». Ottieni un file .tmkey.\n2. Sull'altro dispositivo: «⇅ Backup» → «Importa», scegli il file e scrivi la password.\n3. Cancella il file .tmkey.\nSe un contatto c'è già, non viene duplicato; se c'è un omonimo diverso, quello importato prende il nome «Mario (2)».\nAttenzione: il file .tmkey contiene le chiavi dei tuoi contatti. Chi lo ha e conosce la password può leggere i messaggi degli ultimi giorni e tutti quelli FUTURI, finché non rifate l'abbinamento. Usa una password lunga, non mandarlo per mail o chat e cancellalo appena hai importato.\n\n## Perché dopo 7 giorni non si apre più\nOgni giorno la chiave avanza con una funzione a senso unico e quella vecchia viene distrutta: da oggi non si torna a ieri. I messaggi più vecchi di 7 giorni rimasti nelle chat diventano illeggibili per tutti, anche per voi due e anche per chi un giorno dovesse rubare il PC.\nIl giorno cambia all'1:00 di notte in inverno e alle 2:00 in estate: l'app usa l'ora universale (UTC), uguale in tutto il mondo.\nSe la data del dispositivo è molto sbagliata, l'app se ne accorge e avvisa.\n\n## Avvisi che puoi vedere\n• «L'hai GIÀ aperto prima»: ti hanno rimandato un messaggio che avevi già letto. Può essere innocuo, oppure qualcuno che lo riusa fuori contesto.\n• «Nessuno dei tuoi contatti riesce ad aprirlo»: non è per te, oppure è stato modificato anche di un solo carattere.\n• «La chiave di quel giorno è stata distrutta»: è più vecchio di 7 giorni.\n• «Mancano le parti»: non hai scelto tutte le parti del file.\n\n## Sicurezza: cosa protegge e cosa no\nProtegge il contenuto e il nome dei file da chiunque li intercetti; protegge i messaggi vecchi anche se un giorno ti rubano il PC o il PIN; rifiuta qualsiasi modifica, anche di un solo byte.\nNon protegge:\n• da chi usa il tuo dispositivo mentre l'app è sbloccata: usa «🔒 Blocca» (si blocca da sola dopo 10 minuti);\n• quello che copi o salvi in chiaro: gli appunti si svuotano dopo 30 secondi, ma la cronologia appunti di Windows (Win+V) e le tastiere del telefono possono tenerne una copia;\n• i metadati: la chat vede chi manda qualcosa a chi, quando e quanto pesa;\n• da un dispositivo già infetto da programmi spia.\nTecnica: AES-256-GCM; chiave giornaliera derivata con HMAC-SHA256; PIN protetto con scrypt (app) o PBKDF2-SHA256 (pagina web e file .tmkey). I dettagli sono in FORMATO.md.\n\n## Crediti\nIdeazione: Gaetano Bonanno · Sviluppo con Claude (Anthropic) · Licenza MIT.\nProgramma gratuito, senza assistenza e senza garanzia.\n";
 const $ = id => document.getElementById(id);
 const INATTIVITA_MS = 10 * 60 * 1000, APPUNTI_MS = 30 * 1000, CHIAVE_MEM = "testoMutante.v1";
 
@@ -641,7 +681,7 @@ function aggiornaContatti(seleziona) {
 function aggiornaModo() {
   const t = $("tIn").value.trim(), b = $("bEsegui"), m = $("modo"), nC = contattoScelto();
   $("bInFile").disabled = occupatoFile || !t || !nC || TM.trovaToken(t) !== null;
-  $("bCifraFile").disabled = occupatoFile || !nC || !fileScelto;
+  $("bCifraFile").disabled = occupatoFile || !nC || !fileScelti.length;
   $("bCifraFile").textContent = nC ? `🔒 Cifra file per ${nC}` : "🔒 Cifra file";
   $("bScegliTmut").disabled = occupatoFile;
   if (!t) { m.textContent = "scrivi o incolla qui"; m.className = "neu"; b.textContent = "Cifra / Decifra"; b.disabled = true; }
@@ -886,7 +926,7 @@ $("tabMsg").onclick = () => mostraScheda("msg");
 $("tabFile").onclick = () => mostraScheda("file");
 
 // ---------------------------------------------------- file
-let fileScelto = null, occupatoFile = false, urlCreati = [];
+let fileScelti = [], aggiungendo = false, occupatoFile = false, urlCreati = [];
 for (const [et, n] of TM.DIM_PARTI) $("selParti").add(new Option(et, n));
 const nuovoUrl = blob => { const u = URL.createObjectURL(blob); urlCreati.push(u); return u; };
 function liberaUrl() { for (const u of urlCreati) URL.revokeObjectURL(u); urlCreati = []; }
@@ -915,21 +955,37 @@ $("bInFile").onclick = async () => {
   } catch (e) { erroreFile(e); }
 };
 
-$("bScegliFile").onclick = () => $("fileDaCifrare").click();
+function mostraScelti() {
+  const L = $("lFile");
+  if (!fileScelti.length) { L.textContent = "nessun file scelto"; L.className = "neu"; }
+  else {
+    const tot = TM.dimLeggibile(fileScelti.reduce((t, f) => t + f.size, 0));
+    L.className = "";
+    L.textContent = fileScelti.length === 1 ? `${fileScelti[0].name}  (${tot})`
+      : `${fileScelti.length} file, ${tot} → un pacchetto: ` + fileScelti.slice(0, 4).map(f => f.name).join(", ") + (fileScelti.length > 4 ? ", …" : "");
+  }
+  aggiornaModo();
+}
+$("bScegliFile").onclick = () => { aggiungendo = false; $("fileDaCifrare").click(); };
+$("bAggiungiFile").onclick = () => { aggiungendo = true; $("fileDaCifrare").click(); };
+$("bSvuotaFile").onclick = () => { fileScelti = []; mostraScelti(); };
 $("fileDaCifrare").onchange = () => {
-  const f = $("fileDaCifrare").files[0]; $("fileDaCifrare").value = "";
-  if (!f) return;
-  if (f.size > TM.DIM_MAX_TOTALE) { stato(`✖ File troppo grande per il browser: massimo ${TM.DIM_MAX_TOTALE / 1048576} MB. Usa l'app per PC (fino a 4 GB).`, "err"); return; }
-  fileScelto = f; $("lFile").textContent = `${f.name}  (${TM.dimLeggibile(f.size)})`; $("lFile").className = "";
-  $("listaParti").innerHTML = ""; aggiornaModo();
+  const nuovi = [...$("fileDaCifrare").files]; $("fileDaCifrare").value = "";
+  if (!nuovi.length) return;
+  const lista = aggiungendo ? [...fileScelti] : [];
+  for (const f of nuovi) if (!lista.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified)) lista.push(f);
+  if (lista.reduce((t, f) => t + f.size, 0) > TM.DIM_MAX_TOTALE) { stato(`✖ Troppo grande per il browser: massimo ${TM.DIM_MAX_TOTALE / 1048576} MB in tutto. Usa l'app per PC (fino a 4 GB).`, "err"); return; }
+  fileScelti = lista; $("listaParti").innerHTML = ""; mostraScelti();
 };
 $("bCifraFile").onclick = async () => {
-  const n = contattoScelto(), f = fileScelto; if (!n || !f) return;
+  const n = contattoScelto(), fs = [...fileScelti]; if (!n || !fs.length) return;
+  const cosa = fs.length === 1 ? `«${fs[0].name}»` : `${fs.length} file (pacchetto)`;
   try {
-    const r = await lavoro(() => archivio.cifraFile(n, f, Number($("selParti").value), pb));
+    const r = await lavoro(() => fs.length === 1 ? archivio.cifraFile(n, fs[0], Number($("selParti").value), pb)
+                                                 : archivio.cifraPacchetto(n, fs, Number($("selParti").value), pb));
     const L = $("listaParti"); L.innerHTML = "";
     const tit = document.createElement("div");
-    tit.textContent = `✔ «${f.name}» → ${r.parti.length} file .tmut ${r.parti.length > 1 ? "(manda TUTTE le parti)" : ""}`;
+    tit.textContent = `✔ ${cosa} → ${r.parti.length} file .tmut ${r.parti.length > 1 ? "(manda TUTTE le parti)" : ""}`;
     L.appendChild(tit);
     for (const p of r.parti) {
       const d = document.createElement("div"), a = document.createElement("a");
@@ -941,8 +997,8 @@ $("bCifraFile").onclick = async () => {
       b.onclick = () => L.querySelectorAll("a[download]").forEach((a, i) => setTimeout(() => a.click(), i * 500));
       L.appendChild(b);
     } else L.querySelector("a").click();
-    fileScelto = null; $("lFile").textContent = "nessun file scelto"; $("lFile").className = "neu";
-    stato(`✔ «${f.name}» cifrato per ${n}. Si potrà aprire fino al ${TM.scadeIl(r.giorno)}.` +
+    fileScelti = []; mostraScelti();
+    stato(`✔ ${cosa} cifrato per ${n}. Si potrà aprire fino al ${TM.scadeIl(r.giorno)}.` +
           (r.parti.length > 1 ? " Se il browser chiede il permesso per scaricare più file, consentilo." : ""), "ok");
   } catch (e) { erroreFile(e); }
 };
@@ -969,6 +1025,20 @@ async function apriTmut(files) {
       mostraScheda("msg");
       stato(`✔ Messaggio decifrato — ${da}.${avviso}`, G.giaLetto ? "att" : "ok");
       return;
+    } else if (G.tipo === TM.TIPO_PACCHETTO) {
+      const d = scheda(G.giaLetto ? "att" : "");
+      d.append(`✔ Pacchetto di ${G.file.length} file (${TM.dimLeggibile(G.dim)}) — ${da}.${avviso}`);
+      for (const f of G.file) {
+        const r2 = document.createElement("div"), a = document.createElement("a");
+        a.href = nuovoUrl(f.blob); a.download = f.nome; a.textContent = `💾 ${f.nome}`;
+        r2.appendChild(a); r2.append(`  (${TM.dimLeggibile(f.blob.size)})`); d.appendChild(r2);
+      }
+      if (G.file.length > 1) {
+        const b = document.createElement("button"); b.textContent = `⤓ Salva tutti i ${G.file.length} file`;
+        b.onclick = () => d.querySelectorAll("a[download]").forEach((a, i) => setTimeout(() => a.click(), i * 500));
+        d.appendChild(b);
+      }
+      ultimo = [`✔ Pacchetto decifrato: salva i file uno per uno o tutti insieme. Ricorda che sono in chiaro.`, G.giaLetto ? "att" : "ok"];
     } else {
       const d = scheda(G.giaLetto ? "att" : "");
       d.append(`✔ «${G.nome}» (${TM.dimLeggibile(G.dim)}) — ${da}.${avviso}`);
@@ -996,7 +1066,7 @@ window.addEventListener("drop", e => e.preventDefault());
 function blocca() {
   if (occupatoFile) { stato("Attendi la fine del lavoro in corso prima di bloccare.", "att"); return; }
   svuotaAppunti();
-  liberaUrl(); fileScelto = null; $("lFile").textContent = "nessun file scelto"; $("listaParti").innerHTML = ""; $("risultati").innerHTML = "";
+  liberaUrl(); fileScelti = []; $("lFile").textContent = "nessun file scelto"; $("listaParti").innerHTML = ""; $("risultati").innerHTML = "";
   mostraScheda("msg");
   archivio.chiudi();
   $("tIn").value = ""; $("tOut").value = ""; stato("");

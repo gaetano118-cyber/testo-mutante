@@ -1,5 +1,12 @@
 # Novità
 
+## 1.4.0 — 26/11/2026
+- Più file insieme: si scelgono con Ctrl, o da cartelle diverse con «＋ Aggiungi», e diventano
+  un unico pacchetto `.tmut` (diviso in parti se serve). Fino a 1000 file.
+- Apertura di un pacchetto: con l'app i file vengono estratti in una cartella nuova
+  («Da Mario 26-11-2026 15.02»), senza mai sovrascrivere niente; nella pagina web ogni file
+  ha il suo Salva, più «Salva tutti».
+
 ## 1.3.0 — 26/11/2026
 - Installer per Windows (Inno Setup): senza amministratore, associazione dei file `.tmut`,
   dati in `%APPDATA%\TestoMutante`, alla disinstallazione chiede se cancellarli.

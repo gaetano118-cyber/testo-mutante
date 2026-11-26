@@ -38,8 +38,9 @@ Si parlano tra loro: un messaggio o un file cifrato da una si apre con le altre.
 - **Abbinamento** una volta sola per contatto, con un codice di 36 caratteri scambiato di persona
   o in videochiamata, poi distrutto.
 - **Messaggi**: scrivi, cifra, copia e incolla dove vuoi. Oppure in un file `.tmut` da allegare.
-- **File**: qualsiasi file diventa `.tmut`, **diviso in parti** se serve (18 MB per la mail);
-  il nome originale viaggia cifrato. Fino a 4 GB con l'app, 500 MB con la pagina web.
+- **File**: qualsiasi file, **anche più di uno insieme** in un pacchetto, diventa `.tmut`,
+  **diviso in parti** se serve (18 MB per la mail); i nomi originali viaggiano cifrati.
+  Fino a 4 GB con l'app, 500 MB con la pagina web.
 - **Chiave a cricchetto giornaliera**: dopo 7 giorni un messaggio non si apre più, da nessuno.
 - **Avviso di riuso** se ti rimandano qualcosa che avevi già aperto.
 - **Backup** dei contatti in un file `.tmkey` protetto da password: passa da PC a telefono e viceversa.

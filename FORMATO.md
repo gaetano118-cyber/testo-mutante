@@ -48,11 +48,22 @@ chiaro = ora_ms (8) ‖ numero_unico (8) ‖ tipo (1) ‖ gruppo (8) ‖ parte (
          ‖ zeri fino a multiplo di 256
 ```
 
-- `tipo`: 0 = messaggio di testo (si mostra a schermo), 1 = file.
+- `tipo`: 0 = messaggio di testo (si mostra a schermo), 1 = file, 2 = pacchetto di più file.
 - `gruppo`: 8 byte casuali uguali per tutte le parti dello stesso file; `parte` parte da 1.
 - Il nome è ripulito alla lettura (niente percorsi, niente caratteri vietati da Windows).
 - Ogni parte è cifrata e autenticata da sola; alla ricomposizione si verificano ordine, totale e dimensione.
 - Nome dei file: `TM_<primi 8 esadecimali del gruppo>.tmut` oppure `TM_<…>_parteNNdiMM.tmut`.
+
+### Pacchetto (tipo 2)
+
+I dati ricomposti di un pacchetto (il nome registrato è «N file») sono:
+
+```
+"TMPK" (4) ‖ numero_file (4) ‖ per ogni file: lung_nome (2) ‖ nome UTF-8 ‖ dimensione (8) ‖ contenuto
+```
+
+I nomi dentro un pacchetto sono già resi unici («foto.jpg», «foto (2).jpg»). All'estrazione vengono
+ripuliti come sopra e l'app li scrive in una cartella nuova, senza sovrascrivere.
 
 ## Archivio locale
 

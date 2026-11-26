@@ -3,7 +3,7 @@ Contributors: gaetanobonanno
 Tags: cifratura, crittografia, privacy, messaggi, aes
 Requires at least: 5.8
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: MIT
 
 Messaggi e file cifrati da mandare ovunque: email, WhatsApp, qualsiasi chat.
@@ -18,7 +18,7 @@ Compatibile al 100% con l'app per PC Testo Mutante (formato TM1).
 
 * AES-256-GCM, chiave a cricchetto giornaliera: dopo 7 giorni un messaggio non si apre più, da nessuno.
 * Abbinamento con ogni contatto tramite un codice scambiato di persona o in videochiamata.
-* Qualsiasi file diventa .tmut, diviso in parti se serve (es. 18 MB per la mail).
+* Qualsiasi file, anche più insieme in un pacchetto, diventa .tmut, diviso in parti se serve (es. 18 MB per la mail).
 * Avviso se ti rimandano un messaggio già letto.
 
 Shortcode: [testo_mutante] (opzioni: testo, descrizione="no", scarica="no", hash="si").

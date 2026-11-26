@@ -33,7 +33,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
-VERSIONE = "1.3"
+VERSIONE = "1.4"
 PREFISSO = "TM1:"
 FINE = ":"
 FINESTRA = 7            # giorni leggibili: oggi + 6 precedenti
@@ -51,7 +51,9 @@ DIM_PARTI = [                      # (etichetta, byte)
     ("95 MB", 95 << 20),
     ("Non dividere (fino a 500 MB)", DIM_MAX_PARTE),
 ]
-TIPO_TESTO, TIPO_FILE = 0, 1
+TIPO_TESTO, TIPO_FILE, TIPO_PACCHETTO = 0, 1, 2
+_PK_MAGIC = b"TMPK"
+MAX_FILE_PACCHETTO = 1000
 ESTENSIONE_CHIAVI = ".tmkey"
 _EXP_MAGIC = b"TMEX"
 _PBKDF2_ITER = 600_000              # come la pagina web: i .tmkey passano da PC a telefono
@@ -383,10 +385,25 @@ class Archivio:
 
     def cifra_file(self, nome, percorso, dim_parte, cartella, progresso=None):
         """Cifra qualsiasi file, diviso in parti da dim_parte byte. Restituisce (percorsi, giorno)."""
-        k, g = self._chiave_oggi(nome)
         dim = os.path.getsize(percorso)
+        with open(percorso, "rb") as f:
+            return self._cifra_flusso(nome, f, dim, os.path.basename(percorso), TIPO_FILE,
+                                      dim_parte, cartella, progresso)
+
+    def cifra_pacchetto(self, nome, percorsi, dim_parte, cartella, progresso=None):
+        """Piu' file insieme in un unico pacchetto cifrato (diviso in parti se serve)."""
+        if not percorsi:
+            raise ErroreTM("Scegli almeno un file.")
+        if len(percorsi) > MAX_FILE_PACCHETTO:
+            raise ErroreTM(f"Troppi file: massimo {MAX_FILE_PACCHETTO} per pacchetto.")
+        lettore = _LettorePacchetto(percorsi)
+        return self._cifra_flusso(nome, lettore, lettore.dim, f"{len(percorsi)} file", TIPO_PACCHETTO,
+                                  dim_parte, cartella, progresso)
+
+    def _cifra_flusso(self, nome, f, dim, nomefile, tipo, dim_parte, cartella, progresso):
+        k, g = self._chiave_oggi(nome)
         if dim > DIM_MAX_TOTALE:
-            raise ErroreTM(f"Il file e' troppo grande: massimo {DIM_MAX_TOTALE >> 30} GB.")
+            raise ErroreTM(f"Troppo grande: massimo {DIM_MAX_TOTALE >> 30} GB.")
         dim_parte = max(1 << 20, min(int(dim_parte), DIM_MAX_PARTE))
         totale = max(1, -(-dim // dim_parte))
         if totale > 9999:
@@ -395,19 +412,20 @@ class Archivio:
         sigla = gruppo.hex()[:8]
         cifre = max(2, len(str(totale)))
         usciti = []
-        with open(percorso, "rb") as f:
-            for i in range(1, totale + 1):
-                blob = self._cifra_parte(k, g, TIPO_FILE, gruppo, i, totale, dim,
-                                         os.path.basename(percorso), f.read(dim_parte))
-                nomeout = (f"TM_{sigla}{ESTENSIONE}" if totale == 1 else
-                           f"TM_{sigla}_parte{i:0{cifre}d}di{totale:0{cifre}d}{ESTENSIONE}")
-                out = os.path.join(cartella, nomeout)
-                with open(out, "wb") as o:
-                    o.write(blob)
-                usciti.append(out)
-                del blob
-                if progresso:
-                    progresso(i / totale)
+        for i in range(1, totale + 1):
+            dati = f.read(min(dim_parte, dim - (i - 1) * dim_parte))
+            if len(dati) != min(dim_parte, dim - (i - 1) * dim_parte):
+                raise ErroreTM("Un file e' cambiato mentre lo cifravo: riprova.")
+            blob = self._cifra_parte(k, g, tipo, gruppo, i, totale, dim, nomefile, dati)
+            nomeout = (f"TM_{sigla}{ESTENSIONE}" if totale == 1 else
+                       f"TM_{sigla}_parte{i:0{cifre}d}di{totale:0{cifre}d}{ESTENSIONE}")
+            out = os.path.join(cartella, nomeout)
+            with open(out, "wb") as o:
+                o.write(blob)
+            usciti.append(out)
+            del blob, dati
+            if progresso:
+                progresso(i / totale)
         return usciti, g
 
     def cifra_testo_file(self, nome, testo, cartella):
@@ -523,6 +541,49 @@ class Archivio:
                 pass
             raise
 
+    def estrai_pacchetto(self, G, cartella, progresso=None):
+        """Ricompone un pacchetto ed estrae i file in una sottocartella nuova
+        («Da Mario 26-11-2026 13.17»), cosi' non tocca niente di quello che c'e' gia'.
+        Restituisce (sottocartella, percorsi creati)."""
+        quando = dt.datetime.fromtimestamp(G["scritto"]).strftime("%d-%m-%Y %H.%M")
+        sotto = nome_libero(cartella, nome_sicuro(f"Da {G['contatto']} {quando}"), e_cartella=True)
+        os.makedirs(sotto)
+        tmp = os.path.join(sotto, f".tm_{secrets.token_hex(4)}.pacchetto")
+        creati = []
+        try:
+            self.ricomponi(G, tmp, (lambda x: progresso(x * 0.6)) if progresso else None)
+            with open(tmp, "rb") as f:
+                if f.read(4) != _PK_MAGIC:
+                    raise ErroreTM("Pacchetto non valido.")
+                n = struct.unpack(">I", f.read(4))[0]
+                for i in range(n):
+                    ln = struct.unpack(">H", f.read(2))[0]
+                    nomef = nome_sicuro(f.read(ln).decode("utf-8", "replace"))
+                    dim = struct.unpack(">Q", f.read(8))[0]
+                    dest = nome_libero(sotto, nomef)
+                    with open(dest, "xb") as o:
+                        resta = dim
+                        while resta:
+                            b = f.read(min(resta, 8 << 20))
+                            if not b:
+                                raise ErroreTM("Pacchetto troncato.")
+                            o.write(b)
+                            resta -= len(b)
+                    creati.append(dest)
+                    if progresso:
+                        progresso(0.6 + 0.4 * (i + 1) / n)
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            if not creati:
+                try:
+                    os.rmdir(sotto)
+                except OSError:
+                    pass
+        return sotto, creati
+
 
     # ------------------------------------------------- esporta / importa contatti
     def esporta_contatti(self, password):
@@ -607,6 +668,61 @@ def con_parti_sorelle(percorsi):
                 if q not in out:
                     out.append(q)
     return out
+
+
+class _LettorePacchetto:
+    """Legge come un unico flusso: intestazione TMPK + (nome, dimensione, contenuto) di ogni file,
+    senza caricare i file in memoria."""
+    def __init__(self, percorsi):
+        self.pezzi = [_PK_MAGIC + struct.pack(">I", len(percorsi))]
+        usati = set()
+        for p in percorsi:
+            nome = os.path.basename(p)
+            base, est = os.path.splitext(nome)
+            i = 2
+            while nome.lower() in usati:
+                nome, i = f"{base} ({i}){est}", i + 1
+            usati.add(nome.lower())
+            nb = nome.encode("utf-8")[:240].decode("utf-8", "ignore").encode("utf-8")
+            dim = os.path.getsize(p)
+            self.pezzi.append(struct.pack(">H", len(nb)) + nb + struct.pack(">Q", dim))
+            self.pezzi.append((p, dim))
+        self.dim = sum(len(x) if isinstance(x, bytes) else x[1] for x in self.pezzi)
+        self._i, self._f, self._resta = 0, None, 0
+
+    def read(self, n):
+        out = bytearray()
+        while len(out) < n and self._i < len(self.pezzi):
+            pezzo = self.pezzi[self._i]
+            if isinstance(pezzo, bytes):
+                out += pezzo
+                self._i += 1
+                continue
+            if self._f is None:
+                self._f = open(pezzo[0], "rb")
+                self._resta = pezzo[1]
+            b = self._f.read(min(n - len(out), self._resta))
+            if not b and self._resta:
+                raise ErroreTM(f"Il file «{os.path.basename(pezzo[0])}» e' cambiato mentre lo cifravo.")
+            out += b
+            self._resta -= len(b)
+            if self._resta == 0:
+                self._f.close()
+                self._f, self._i = None, self._i + 1
+        # l'intestazione di un file puo' sforare n: il resto lo rimetto davanti
+        if len(out) > n:
+            self.pezzi.insert(self._i, bytes(out[n:]))
+            del out[n:]
+        return bytes(out)
+
+
+def nome_libero(cartella, nome, e_cartella=False):
+    """Percorso nella cartella che non sovrascrive niente: «foto.jpg», «foto (2).jpg», ..."""
+    base, est = (nome, "") if e_cartella else os.path.splitext(nome)
+    p, i = os.path.join(cartella, nome), 2
+    while os.path.exists(p):
+        p, i = os.path.join(cartella, f"{base} ({i}){est}"), i + 1
+    return p
 
 
 def nome_sicuro(nome):

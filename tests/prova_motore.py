@@ -94,6 +94,22 @@ class ProveMotore(unittest.TestCase):
         with self.assertRaises(M.ErroreTM):
             self.B.ricomponi(G, os.path.join(self.out, "y.bin"))
 
+    def test_pacchetto(self):
+        fs = []
+        for i, (n, dim) in enumerate([("foto.jpg", 7 << 20), ("foto.jpg", 3 << 20), ("vuoto.txt", 0), ("doc.pdf", 12 << 20)]):
+            d = os.path.join(self.out, f"cartella{i}")
+            os.makedirs(d)
+            fs.append(os.path.join(d, n))
+            with open(fs[-1], "wb") as f:
+                f.write(os.urandom(dim))
+        parti, _ = self.A.cifra_pacchetto("Mario", fs, 10 << 20, self.out)
+        G = list(self.B.analizza_file(parti)[0].values())[0]
+        self.assertEqual((G["tipo"], G["mancanti"]), (M.TIPO_PACCHETTO, []))
+        sotto, creati = self.B.estrai_pacchetto(G, self.out)
+        self.assertEqual([os.path.basename(c) for c in creati], ["foto.jpg", "foto (2).jpg", "vuoto.txt", "doc.pdf"])
+        self.assertEqual([impronta(a) for a in fs], [impronta(c) for c in creati])
+        self.assertNotEqual(self.B.estrai_pacchetto(G, self.out)[0], sotto)   # seconda volta: cartella nuova
+
     def test_testo_in_file(self):
         p, _ = self.A.cifra_testo_file("Mario", "messaggio in un file", self.out)
         G = list(self.B.analizza_file([p])[0].values())[0]

@@ -37,13 +37,15 @@ In alternativa, «Cifra in un file .tmut» mette il messaggio dentro un file da 
 
 ## File
 
-Nella scheda File scegli un file qualsiasi (foto, PDF, video, documenti), la dimensione delle parti e premi «Cifra file». Ottieni uno o più file .tmut, tipo TM_718b071d_parte01di03.tmut. Il nome originale viaggia cifrato.
+Nella scheda File scegli uno o più file qualsiasi (foto, PDF, video, documenti), la dimensione delle parti e premi «Cifra file». Ottieni uno o più file .tmut, tipo TM_718b071d_parte01di03.tmut. I nomi originali viaggiano cifrati.
+
+Più file insieme: nella finestra di scelta selezionali tenendo premuto Ctrl; per prenderli da cartelle diverse usa «＋ Aggiungi» (e «✖» per ricominciare). Diventano un unico pacchetto.
 
 - 18 MB: va bene anche per la mail (gli allegati di solito si fermano a 20-25 MB).
 - WhatsApp accetta documenti fino a 2 GB: lì puoi anche non dividere.
-- Limiti: 4 GB per file con l'app, 500 MB con la pagina web.
+- Limiti: 4 GB in tutto con l'app, 500 MB con la pagina web; fino a 1000 file per pacchetto.
 
-Chi riceve sceglie TUTTE le parti insieme (nella pagina web può anche trascinarle) e riottiene il file originale, col suo nome. Se ne manca una, l'app dice quale. Con l'app installata basta un doppio clic su una sola parte: le altre le trova da sola nella stessa cartella.
+Chi riceve sceglie TUTTE le parti insieme (nella pagina web può anche trascinarle) e riottiene il file originale, col suo nome. Se ne manca una, l'app dice quale. Un pacchetto, con l'app, viene estratto in una cartella nuova («Da Mario 26-11-2026 15.02») dentro quella che scegli, così non si mescola con altri file; nella pagina web ogni file ha il suo pulsante Salva, più «Salva tutti». Con l'app installata basta un doppio clic su una sola parte: le altre le trova da sola nella stessa cartella.
 
 Il file decifrato che salvi è in chiaro: cancellalo quando non ti serve più.
 
