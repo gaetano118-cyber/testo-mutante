@@ -1,0 +1,17 @@
+# dati personali: MAI su GitHub
+dati/
+*.dat
+*.dat.tmp
+*.tmut
+*.tmkey
+*.parziale
+messaggio*.txt
+chiave*.txt
+TEST/
+
+# build
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc

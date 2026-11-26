@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- La pagina non puo' collegarsi a NIENTE: nessun dato esce dal tuo dispositivo -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Testo Mutante</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%90%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--bg:#1a1a1a;--pan:#262626;--bordo:#3a3a3a;--testo:#e6e6e6;--grigio:#9a9a9a;--verde:#2fa572;--verde2:#4cd17a;
+        --rosso:#ff6b6b;--arancio:#f0a030;--mono:Consolas,"SF Mono",Menlo,"Roboto Mono",monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--testo);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .nascosto{display:none!important}
+  button{font:inherit;color:#fff;background:var(--verde);border:0;border-radius:7px;padding:8px 13px;cursor:pointer;white-space:nowrap}
+  button:hover{filter:brightness(1.12)} button:disabled{opacity:.45;cursor:default;filter:none}
+  button.grigio{background:#444} button.rosso{background:#7a2e2e}
+  input,select,textarea{font:inherit;color:var(--testo);background:#1e1e1e;border:1px solid var(--bordo);border-radius:7px;padding:8px 10px}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-offset:-1px}
+  textarea{width:100%;resize:vertical;font-family:var(--mono);font-size:14px;word-break:break-all;white-space:pre-wrap}
+  /* PIN */
+  #schermoPin{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .scatola{width:100%;max-width:340px;text-align:center}
+  .scatola h1{font-size:30px;margin:0 0 6px}
+  .scatola input,.scatola button{width:100%;margin:5px 0}
+  .nota{color:var(--grigio);font-size:13px}
+  .credito{color:#666;font-size:12px;margin-top:28px}
+  a.link{color:var(--grigio);font-size:13px;cursor:pointer;text-decoration:underline}
+  /* principale */
+  #schermoMain{max-width:920px;margin:0 auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:8px;min-height:100vh}
+  .barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--pan);border-radius:9px;padding:8px}
+  .barra .spazio{flex:1}
+  .riga{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .etich{font-weight:700;letter-spacing:.5px}
+  #modo{color:var(--grigio);font-size:13px}
+  #tIn,#tOut{flex:1;min-height:150px}
+  #tOut{background:#202520}
+  #bEsegui{margin-left:auto;font-weight:700;padding:10px 18px;font-size:15px}
+  #stato{min-height:2.8em;font-size:14px;white-space:pre-line}
+  .ok{color:var(--verde2)} .err{color:var(--rosso)} .att{color:var(--arancio)} .neu{color:var(--grigio)}
+  /* finestrelle */
+  #velo{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}
+  .fin{background:var(--pan);border-radius:11px;padding:18px 20px;width:100%;max-width:600px;max-height:92vh;overflow:auto}
+  .fin h2{margin:0 0 10px;font-size:19px}
+  .fin h3{color:var(--verde2);margin:18px 0 4px;font-size:16px}
+  .fin .el{margin:3px 0 3px 14px}
+  .fin .par{margin:6px 0}
+  .fin.larga{max-width:780px}
+  .fin p{margin:12px 0 5px}
+  .fin input{width:100%}
+  .codice{font-family:var(--mono);font-size:18px;text-align:center;letter-spacing:1px}
+  .fin .riga{margin-top:12px}
+  .schede{display:flex;gap:4px;border-bottom:2px solid var(--bordo)}
+  .schede button{background:transparent;color:var(--grigio);border-radius:8px 8px 0 0;padding:9px 18px;font-weight:600}
+  .schede button.attiva{background:var(--pan);color:var(--testo);box-shadow:inset 0 -3px 0 var(--verde)}
+  .pannello{display:flex;flex-direction:column;gap:8px;flex:1}
+  #pannelloFile{flex:0 0 auto}
+  .riquadro{background:var(--pan);border-radius:9px;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+  .riquadro.trascina{outline:2px dashed var(--verde);outline-offset:-4px}
+  .elenco a{color:var(--verde2)} .elenco div{padding:3px 0}
+  .scheda-ris{border-left:3px solid var(--verde);padding:6px 10px;background:#1f1f1f;border-radius:6px}
+  .scheda-ris.male{border-color:var(--rosso)} .scheda-ris.att{border-color:var(--arancio)}
+  a.bott{display:inline-block;background:var(--verde);color:#fff;text-decoration:none;border-radius:7px;padding:7px 13px;margin-top:6px}
+  progress{width:100%;height:8px;accent-color:var(--verde)}
+  @media (max-width:600px){
+    #bEsegui{width:100%;margin-left:0}
+    .barra select{flex:1 1 55%}
+    .barra button{flex:1 1 30%;padding:8px 6px}
+    .barra .spazio{display:none}
+    #tIn,#tOut{min-height:120px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================= PIN ======================= -->
+<div id="schermoPin">
+  <div class="scatola">
+    <h1>🔐 Testo Mutante</h1>
+    <div id="pinTitolo" class="nota" style="margin-bottom:14px"></div>
+    <input id="pin1" type="password" placeholder="PIN" autocomplete="off">
+    <input id="pin2" type="password" placeholder="Ripeti il PIN" autocomplete="off">
+    <button id="bPin"></button>
+    <div id="pinErr" class="err" style="min-height:1.4em"></div>
+    <div id="pinNota" class="nota">Il PIN non si salva da nessuna parte e non si recupera.<br>Se lo dimentichi, rifai gli abbinamenti con i tuoi contatti.</div>
+    <div id="pinAvviso" class="att nota" style="margin-top:10px"></div>
+    <div style="margin-top:14px"><a class="link" id="lDimenticato">Ho dimenticato il PIN</a></div>
+    <div class="credito">Ideazione: Gaetano Bonanno · Sviluppo con Claude (Anthropic)<br>Tutto avviene nel tuo browser: niente viene inviato a nessun server.</div>
+  </div>
+</div>
+
+<!-- ======================= PRINCIPALE ======================= -->
+<div id="schermoMain" class="nascosto">
+  <div class="barra">
+    <span>Con chi parlo:</span>
+    <select id="selContatto"></select>
+    <button id="bCrea">＋ Abbina</button>
+    <button id="bImporta">⤓ Importa codice</button>
+    <button id="bElimina" class="rosso" title="Elimina il contatto">🗑</button>
+    <span class="spazio"></span>
+    <button id="bInfo" class="grigio">📖 Guida</button>
+    <button id="bBackup" class="grigio">⇅ Backup</button>
+    <button id="bCambiaPin" class="grigio">PIN</button>
+    <button id="bBlocca">🔒 Blocca</button>
+  </div>
+
+  <div class="schede"><button id="tabMsg" class="attiva">✉ Messaggio</button><button id="tabFile">📎 File</button></div>
+
+  <div id="pannelloMsg" class="pannello">
+  <div class="riga"><span class="etich">INGRESSO</span><span id="modo"></span></div>
+  <textarea id="tIn" spellcheck="false" autocomplete="off" placeholder="Scrivi il messaggio da cifrare, oppure incolla qui il testo cifrato (TM1:...)"></textarea>
+  <div class="riga">
+    <button id="bIncolla">📋 Incolla</button>
+    <button id="bApri">📂 Apri .txt</button>
+    <button id="bPulisci" class="grigio">✖ Pulisci</button>
+    <input id="fileApri" type="file" accept=".txt,text/plain" class="nascosto">
+    <span style="margin-left:auto"></span>
+    <button id="bInFile" class="grigio">📎 Cifra in un file .tmut</button>
+    <button id="bEsegui" style="margin-left:0">Cifra / Decifra</button>
+  </div>
+
+  <div class="riga"><span class="etich">USCITA</span></div>
+  <textarea id="tOut" readonly spellcheck="false"></textarea>
+  <div class="riga">
+    <button id="bCopia">📄 Copia</button>
+    <button id="bSalva">💾 Salva .txt</button>
+    <button id="bSu" class="grigio">↑ In ingresso</button>
+  </div>
+  </div>
+
+  <div id="pannelloFile" class="pannello nascosto">
+    <div class="riquadro">
+      <span class="etich">CIFRA UN FILE (qualsiasi tipo)</span>
+      <div class="riga"><button id="bScegliFile">📁 Scegli file…</button><span id="lFile" class="neu">nessun file scelto</span>
+        <input id="fileDaCifrare" type="file" class="nascosto"></div>
+      <div class="riga"><span>Dividi in parti da:</span><select id="selParti"></select>
+        <button id="bCifraFile" style="margin-left:auto;font-weight:700">🔒 Cifra file</button></div>
+      <div class="nota">WhatsApp accetta documenti fino a 2 GB; la mail di solito sta sotto i 20-25 MB. Il nome del file viaggia cifrato.
+        Nel browser fino a 500 MB, con l'app per PC fino a 4 GB.</div>
+      <div id="listaParti" class="elenco"></div>
+    </div>
+    <div class="riquadro" id="zonaApri">
+      <span class="etich">APRI FILE .tmut</span>
+      <div class="riga"><button id="bScegliTmut">📂 Scegli i file .tmut…</button>
+        <span class="nota">oppure trascinali qui. Se il file è diviso, scegli tutte le parti insieme.</span>
+        <input id="fileTmut" type="file" multiple class="nascosto"></div>
+      <div id="risultati" class="elenco"></div>
+    </div>
+    <progress id="pb" max="1" value="0"></progress>
+  </div>
+  <div id="stato" class="neu"></div>
+</div>
+
+<div id="velo" class="nascosto"><div class="fin" id="fin"></div></div>
+
+<script>
+/* Testo Mutante - motore web (compatibile al 100% con tm_motore.py, formato TM1)
+   Ideazione: Gaetano Bonanno - Sviluppo con Claude (Anthropic) - Licenza MIT */
+const TM = (() => {
+  "use strict";
+  const VERSIONE = "1.3", PREFISSO = "TM1:", FINE = ":", FINESTRA = 7, FUTURO_OK = 1;
+  const VER = 1, BLOCCO = 64, PBKDF2_ITER = 600000, MAGIC = "TMV1";
+  const S = crypto.subtle, enc = new TextEncoder();
+
+  class ErroreTM extends Error {}
+  class PinErrato extends ErroreTM {}
+  class Scaduto extends ErroreTM {}
+
+  // ---------------------------------------------------------------- giorni
+  // stesso numero di Python date.toordinal() (1970-01-01 = 719163), in UTC
+  const ordinale = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / 86400000) + 719163;
+  const EPOCA = ordinale(2026, 1, 1);
+  function oggi() {
+    const n = new Date();
+    return ordinale(n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate());
+  }
+  function dataGiorno(g) {
+    const t = new Date((g - 719163) * 86400000), p = x => String(x).padStart(2, "0");
+    return `${p(t.getUTCDate())}/${p(t.getUTCMonth() + 1)}/${t.getUTCFullYear()}`;
+  }
+  const scadeIl = g => dataGiorno(g + FINESTRA - 1);
+
+  // ---------------------------------------------------------------- byte
+  const cat = (...a) => { const r = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of a) { r.set(x, o); o += x.length; } return r; };
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const toHex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  const fromHex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+  const bin = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
+  const b64 = b => btoa(bin(b));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const uguali = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
+
+  // base64 "sicuro per le chat": "/" -> "-", niente "="
+  const cod = b => b64(b).replace(/=+$/, "").replace(/\//g, "-");
+  function decod(s) {
+    if (!/^[A-Za-z0-9+\-]+$/.test(s) || s.length % 4 === 1) throw new Error("b64");
+    s = s.replace(/-/g, "/");
+    return unb64(s + "=".repeat((4 - s.length % 4) % 4));
+  }
+  function trovaToken(t) {
+    const m = /TM1:([A-Za-z0-9+\-\s]+?):/.exec(t) || /TM1:([A-Za-z0-9+\-]+)/.exec(t);
+    return m ? m[1].replace(/\s+/g, "") : null;
+  }
+
+  // ---------------------------------------------------------------- hash
+  async function hm(k, m) {
+    const key = await S.importKey("raw", k, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return new Uint8Array(await S.sign("HMAC", key, typeof m === "string" ? enc.encode(m) : m));
+  }
+  async function avanza(k, n) { for (let i = 0; i < n; i++) k = await hm(k, "TM1-avanza"); return k; }
+  const chiaveMessaggi = k => hm(k, "TM1-messaggi");
+  const sha256 = async b => new Uint8Array(await S.digest("SHA-256", b));
+
+  // ---------------------------------------------------------------- base32 / codice
+  const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  function b32(b) {
+    let bits = 0, v = 0, o = "";
+    for (const x of b) { v = (v << 8) | x; bits += 8; while (bits >= 5) { o += B32[(v >>> (bits - 5)) & 31]; bits -= 5; } }
+    if (bits > 0) o += B32[(v << (5 - bits)) & 31];
+    return o;
+  }
+  function unb32(s) {
+    let bits = 0, v = 0; const o = [];
+    for (const c of s) { v = (v << 5) | B32.indexOf(c); bits += 5; if (bits >= 8) { o.push((v >>> (bits - 8)) & 255); bits -= 8; } }
+    return new Uint8Array(o);
+  }
+  const controllo = async seed => b32((await sha256(cat(enc.encode("TM1-controllo"), seed))).slice(0, 5)).slice(0, 4);
+  async function nuovoAbbinamento() {
+    const seed = rnd(20), corpo = b32(seed) + await controllo(seed);
+    return { seed, codice: corpo.match(/.{4}/g).join("-") };
+  }
+  async function leggiCodice(testo) {
+    const t = testo.toUpperCase().replace(/0/g, "O").replace(/1/g, "I").replace(/8/g, "B").replace(/[^A-Z2-7]/g, "");
+    if (t.length !== 36) throw new ErroreTM(`Il codice deve avere 36 caratteri: ne ho contati ${t.length}.`);
+    const seed = unb32(t.slice(0, 32));
+    if (await controllo(seed) !== t.slice(32)) throw new ErroreTM("Codice sbagliato: controlla di averlo copiato o dettato bene.");
+    return seed;
+  }
+
+  // ---------------------------------------------------------------- messaggio
+  function impacchetta(testo) {
+    const t = enc.encode(testo), h = new Uint8Array(20), dv = new DataView(h.buffer);
+    dv.setBigUint64(0, BigInt(Date.now()));
+    h.set(rnd(8), 8);
+    dv.setUint32(16, t.length);
+    const c = cat(h, t);
+    return cat(c, new Uint8Array((BLOCCO - c.length % BLOCCO) % BLOCCO));
+  }
+  function spacchetta(b) {
+    if (b.length < 20) throw new ErroreTM("Contenuto non valido.");
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const ts = Number(dv.getBigUint64(0)), n = dv.getUint32(16);
+    if (20 + n > b.length) throw new ErroreTM("Contenuto non valido.");
+    return { ts, mid: b.slice(8, 16), testo: new TextDecoder("utf-8", { fatal: true }).decode(b.slice(20, 20 + n)) };
+  }
+  async function aes(chiave, uso) { return S.importKey("raw", chiave, "AES-GCM", false, [uso]); }
+
+  // ---------------------------------------------------------------- archivio
+  // memoria: oggetto con leggi() -> stringa|null, scrivi(stringa), cancella()
+  class Archivio {
+    constructor(memoria) { this.mem = memoria; this.chiave = null; this.salt = null; this.dati = null; }
+    esiste() { return !!this.mem.leggi(); }
+    get aperto() { return this.chiave !== null; }
+
+    static async deriva(pin, salt, iterations = PBKDF2_ITER) {
+      const base = await S.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+      return new Uint8Array(await S.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, base, 256));
+    }
+    async crea(pin) {
+      this.salt = rnd(16); this.chiave = await Archivio.deriva(pin, this.salt);
+      this.dati = { contatti: {}, visti: {} };
+      await this.salva();
+    }
+    async apri(pin) {
+      let j;
+      try { j = JSON.parse(this.mem.leggi()); } catch { throw new ErroreTM("L'archivio nel browser e' rovinato."); }
+      const salt = unb64(j.salt), chiave = await Archivio.deriva(pin, salt);
+      let pt;
+      try {
+        pt = await S.decrypt({ name: "AES-GCM", iv: unb64(j.nonce), additionalData: cat(enc.encode(MAGIC), salt) },
+                             await aes(chiave, "decrypt"), unb64(j.ct));
+      } catch { throw new PinErrato("PIN errato."); }
+      this.salt = salt; this.chiave = chiave;
+      this.dati = JSON.parse(new TextDecoder().decode(pt));
+      await this.aggiorna();
+    }
+    async verificaPin(pin) { return this.aperto && uguali(await Archivio.deriva(pin, this.salt), this.chiave); }
+    async cambiaPin(nuovo) { this.salt = rnd(16); this.chiave = await Archivio.deriva(nuovo, this.salt); await this.salva(); }
+    async salva() {
+      const nonce = rnd(12);
+      const ct = new Uint8Array(await S.encrypt({ name: "AES-GCM", iv: nonce, additionalData: cat(enc.encode(MAGIC), this.salt) },
+        await aes(this.chiave, "encrypt"), enc.encode(JSON.stringify(this.dati))));
+      this.mem.scrivi(JSON.stringify({ v: 1, salt: b64(this.salt), nonce: b64(nonce), ct: b64(ct) }));
+    }
+    chiudi() { if (this.chiave) this.chiave.fill(0); this.chiave = null; this.salt = null; this.dati = null; }
+    azzera() { this.chiudi(); this.mem.cancella(); }
+
+    async aggiorna() {
+      const base = oggi() - (FINESTRA - 1); let cambiato = false;
+      for (const c of Object.values(this.dati.contatti)) {
+        if (c.d < base) { c.k = toHex(await avanza(fromHex(c.k), base - c.d)); c.d = base; cambiato = true; }
+      }
+      for (const [h, g] of Object.entries(this.dati.visti)) if (g < base) { delete this.dati.visti[h]; cambiato = true; }
+      if (cambiato) await this.salva();
+    }
+    nomi() { return Object.keys(this.dati.contatti).sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" })); }
+    async aggiungiContatto(nome, seed) {
+      nome = nome.trim();
+      if (!nome) throw new ErroreTM("Scrivi un nome per il contatto.");
+      if (nome in this.dati.contatti) throw new ErroreTM(`Esiste gia' un contatto di nome '${nome}'.`);
+      const base = Math.max(oggi() - (FINESTRA - 1), EPOCA);
+      const k = await avanza(await hm(seed, "TM1-origine"), base - EPOCA);
+      const n = new Date(), p = x => String(x).padStart(2, "0");
+      this.dati.contatti[nome] = { k: toHex(k), d: base,
+        creato: `${p(n.getDate())}/${p(n.getMonth() + 1)}/${n.getFullYear()} ${p(n.getHours())}:${p(n.getMinutes())}` };
+      await this.salva();
+    }
+    async eliminaContatto(nome) { delete this.dati.contatti[nome]; await this.salva(); }
+
+    async cifra(nome, testo) {
+      if (!testo.trim()) throw new ErroreTM("Non c'e' niente da cifrare.");
+      if (!(nome in this.dati.contatti)) throw new ErroreTM("Scegli un contatto.");
+      await this.aggiorna();
+      const c = this.dati.contatti[nome], g = oggi();
+      if (g < c.d) throw new ErroreTM("La data del dispositivo e' tornata indietro rispetto alle chiavi: controlla data e ora.");
+      const k = await avanza(fromHex(c.k), g - c.d);
+      const testa = new Uint8Array(5); testa[0] = VER; new DataView(testa.buffer).setUint32(1, g);
+      const nonce = rnd(12);
+      const ct = new Uint8Array(await S.encrypt({ name: "AES-GCM", iv: nonce, additionalData: testa },
+        await aes(await chiaveMessaggi(k), "encrypt"), impacchetta(testo)));
+      return { testo: PREFISSO + cod(cat(testa, nonce, ct)) + FINE, giorno: g };
+    }
+    async decifra(testo) {
+      const tok = trovaToken(testo);
+      if (tok === null) throw new ErroreTM("Non trovo un testo cifrato (deve iniziare con TM1:).");
+      let raw;
+      try { raw = decod(tok); } catch { throw new ErroreTM("Il testo cifrato e' rovinato o incompleto: ricopialo per intero."); }
+      if (raw.length < 5 + 12 + 16 + BLOCCO) throw new ErroreTM("Il testo cifrato e' troppo corto: forse e' stato tagliato.");
+      if (raw[0] !== VER) throw new ErroreTM("Versione del messaggio non supportata: aggiorna l'app.");
+      const g = new DataView(raw.buffer).getUint32(1);
+      await this.aggiorna();
+      const o = oggi(), base = o - (FINESTRA - 1);
+      if (g < base) throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno e' stata distrutta. Non si puo' piu' aprire, da nessuno (finestra di ${FINESTRA} giorni).`);
+      if (g > o + FUTURO_OK) throw new ErroreTM(`Il messaggio ha una data nel futuro (${dataGiorno(g)}): controlla data e ora del dispositivo.`);
+      const testa = raw.slice(0, 5), nonce = raw.slice(5, 17), ct = raw.slice(17);
+      const contatti = Object.entries(this.dati.contatti); let distrutte = 0;
+      for (const [nome, c] of contatti) {
+        if (g < c.d) { distrutte++; continue; }
+        const k = await avanza(fromHex(c.k), g - c.d);
+        let pt;
+        try {
+          pt = new Uint8Array(await S.decrypt({ name: "AES-GCM", iv: nonce, additionalData: testa },
+                                              await aes(await chiaveMessaggi(k), "decrypt"), ct));
+        } catch { continue; }
+        const r = spacchetta(pt), h = toHex(r.mid), gia = h in this.dati.visti;
+        if (!gia) { this.dati.visti[h] = g; await this.salva(); }
+        return { contatto: nome, testo: r.testo, scritto: r.ts, giaLetto: gia, giorno: g };
+      }
+      if (distrutte && distrutte === contatti.length)
+        throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno e' gia' stata distrutta. Non si puo' piu' aprire.`);
+      throw new ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non e' per te, oppure e' stato modificato lungo la strada.");
+    }
+  }
+
+  // ================================================================ file .tmut
+  const FILE_MAGIC = enc.encode("TMUT"), ESTENSIONE = ".tmut", BLOCCO_FILE = 256, INT_F = 39;
+  const DIM_MAX_PARTE = 500 * 1048576, DIM_MAX_TOTALE = 500 * 1048576;   // nel browser: 500 MB in tutto
+  const DIM_PARTI = [["18 MB — va bene anche per la mail", 18 * 1048576], ["10 MB", 10 * 1048576],
+                     ["95 MB", 95 * 1048576], ["Non dividere (fino a 500 MB)", DIM_MAX_PARTE]];
+  const TIPO_TESTO = 0, TIPO_FILE = 1;
+  const chiaveFile = k => hm(k, "TM1-file");
+
+  function nomeSicuro(n) {
+    n = n.split(/[\\/]/).pop().replace(/[<>:"|?*\x00-\x1f]/g, "_").replace(/^[ .]+|[ .]+$/g, "");
+    return n || "file";
+  }
+  function dimLeggibile(n) {
+    const u = ["byte", "KB", "MB", "GB"]; let i = 0;
+    while (n >= 1024 && i < 3) { n /= 1024; i++; }
+    return i === 0 ? `${n} byte` : `${n.toFixed(1)} ${u[i]}`;
+  }
+  function troncaUtf8(s, max) {
+    let b = enc.encode(s);
+    if (b.length <= max) return b;
+    b = b.slice(0, max);
+    return enc.encode(new TextDecoder().decode(b).replace(/�$/, ""));
+  }
+
+  Archivio.prototype._chiaveOggi = async function (nome) {
+    if (!(nome in this.dati.contatti)) throw new ErroreTM("Scegli un contatto.");
+    await this.aggiorna();
+    const c = this.dati.contatti[nome], g = oggi();
+    if (g < c.d) throw new ErroreTM("La data del dispositivo e' tornata indietro rispetto alle chiavi: controlla data e ora.");
+    return { k: await avanza(fromHex(c.k), g - c.d), g };
+  };
+  Archivio.prototype._controllaGiorno = function (g) {
+    const o = oggi();
+    if (g < o - (FINESTRA - 1)) throw new Scaduto(`Messaggio del ${dataGiorno(g)}: la chiave di quel giorno e' stata distrutta. Non si puo' piu' aprire, da nessuno (finestra di ${FINESTRA} giorni).`);
+    if (g > o + FUTURO_OK) throw new ErroreTM(`Il messaggio ha una data nel futuro (${dataGiorno(g)}): controlla data e ora del dispositivo.`);
+  };
+  async function cifraParte(k, g, tipo, gruppo, parte, totale, dimtot, nomefile, dati) {
+    const nb = troncaUtf8(nomefile, 240), h = new Uint8Array(INT_F), dv = new DataView(h.buffer);
+    dv.setBigUint64(0, BigInt(Date.now())); h.set(rnd(8), 8); h[16] = tipo; h.set(gruppo, 17);
+    dv.setUint16(25, parte); dv.setUint16(27, totale); dv.setBigUint64(29, BigInt(dimtot)); dv.setUint16(37, nb.length);
+    const ln = new Uint8Array(4); new DataView(ln.buffer).setUint32(0, dati.length);
+    const senzaPad = INT_F + nb.length + 4 + dati.length;
+    const corpo = new Uint8Array(senzaPad + (BLOCCO_FILE - senzaPad % BLOCCO_FILE) % BLOCCO_FILE);
+    corpo.set(h, 0); corpo.set(nb, INT_F); corpo.set(ln, INT_F + nb.length); corpo.set(dati, INT_F + nb.length + 4);
+    const testa = new Uint8Array(9); testa.set(FILE_MAGIC); testa[4] = VER; new DataView(testa.buffer).setUint32(5, g);
+    const nonce = rnd(12);
+    const ct = new Uint8Array(await S.encrypt({ name: "AES-GCM", iv: nonce, additionalData: testa },
+                                              await aes(await chiaveFile(k), "encrypt"), corpo));
+    return new Blob([testa, nonce, ct], { type: "application/octet-stream" });
+  }
+
+  /** Cifra un File del browser. Restituisce { parti: [{nome, blob}], giorno }. */
+  Archivio.prototype.cifraFile = async function (nome, file, dimParte, progresso) {
+    const { k, g } = await this._chiaveOggi(nome);
+    if (file.size > DIM_MAX_TOTALE) throw new ErroreTM(`Il file e' troppo grande per il browser: massimo ${DIM_MAX_TOTALE / 1048576} MB (l'app per PC arriva a 4 GB).`);
+    dimParte = Math.max(1048576, Math.min(dimParte, DIM_MAX_PARTE));
+    const totale = Math.max(1, Math.ceil(file.size / dimParte)), gruppo = rnd(8), sigla = toHex(gruppo).slice(0, 8);
+    const cifre = Math.max(2, String(totale).length), z = n => String(n).padStart(cifre, "0"), parti = [];
+    for (let i = 1; i <= totale; i++) {
+      const dati = new Uint8Array(await file.slice((i - 1) * dimParte, i * dimParte).arrayBuffer());
+      parti.push({ nome: totale === 1 ? `TM_${sigla}${ESTENSIONE}` : `TM_${sigla}_parte${z(i)}di${z(totale)}${ESTENSIONE}`,
+                   blob: await cifraParte(k, g, TIPO_FILE, gruppo, i, totale, file.size, file.name, dati) });
+      if (progresso) progresso(i / totale);
+    }
+    return { parti, giorno: g };
+  };
+  Archivio.prototype.cifraTestoFile = async function (nome, testo) {
+    if (!testo.trim()) throw new ErroreTM("Non c'e' niente da cifrare.");
+    const { k, g } = await this._chiaveOggi(nome), dati = enc.encode(testo), gruppo = rnd(8);
+    return { nome: `TM_${toHex(gruppo).slice(0, 8)}${ESTENSIONE}`, giorno: g,
+             blob: await cifraParte(k, g, TIPO_TESTO, gruppo, 1, 1, dati.length, "messaggio.txt", dati) };
+  };
+  Archivio.prototype._apriParte = async function (blob) {
+    if (blob.length < 9 + 12 + 16 + BLOCCO_FILE || !uguali(blob.slice(0, 4), FILE_MAGIC)) throw new ErroreTM("Non e' un file di Testo Mutante, oppure e' rovinato.");
+    if (blob[4] !== VER) throw new ErroreTM("Versione del file non supportata: aggiorna l'app.");
+    const g = new DataView(blob.buffer, blob.byteOffset).getUint32(5);
+    this._controllaGiorno(g);
+    const testa = blob.subarray(0, 9), nonce = blob.subarray(9, 21), ct = blob.subarray(21);
+    const contatti = Object.entries(this.dati.contatti); let distrutte = 0;
+    for (const [nome, c] of contatti) {
+      if (g < c.d) { distrutte++; continue; }
+      const k = await avanza(fromHex(c.k), g - c.d);
+      let pt;
+      try { pt = new Uint8Array(await S.decrypt({ name: "AES-GCM", iv: nonce, additionalData: testa }, await aes(await chiaveFile(k), "decrypt"), ct)); }
+      catch { continue; }
+      const dv = new DataView(pt.buffer), nl = dv.getUint16(37);
+      const parte = dv.getUint16(25), totale = dv.getUint16(27);
+      const nomefile = new TextDecoder().decode(pt.subarray(INT_F, INT_F + nl));
+      const o = INT_F + nl, n = dv.getUint32(o);
+      if (o + 4 + n > pt.length || parte < 1 || parte > totale) throw new ErroreTM("Contenuto non valido.");
+      return { contatto: nome, giorno: g, scritto: Number(dv.getBigUint64(0)), mid: toHex(pt.subarray(8, 16)),
+               tipo: pt[16], gruppo: toHex(pt.subarray(17, 25)), parte, totale, dim: Number(dv.getBigUint64(29)),
+               nome: nomeSicuro(nomefile), dati: pt.subarray(o + 4, o + 4 + n) };
+    }
+    if (distrutte && distrutte === contatti.length) throw new Scaduto(`File del ${dataGiorno(g)}: la chiave di quel giorno e' gia' stata distrutta. Non si puo' piu' aprire.`);
+    throw new ErroreTM("Nessuno dei tuoi contatti riesce ad aprirlo: non e' per te, oppure e' stato modificato lungo la strada.");
+  };
+  /** Apre e raggruppa i .tmut scelti. Restituisce { gruppi: [...], errori: [[nome, msg]] }.
+      Ogni gruppo: nome, tipo, totale, dim, contatto, scritto, giorno, giaLetto, mancanti, testo?, blob? */
+  Archivio.prototype.analizzaFile = async function (files, progresso) {
+    await this.aggiorna();
+    const gruppi = new Map(), errori = []; let cambiato = false, tot = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      try {
+        if (f.size > DIM_MAX_PARTE + 65536) throw new ErroreTM("File troppo grande per essere una parte di Testo Mutante.");
+        tot += f.size;
+        if (tot > DIM_MAX_TOTALE + 65536 * files.length) throw new ErroreTM(`Troppi dati per il browser (massimo ${DIM_MAX_TOTALE / 1048576} MB in tutto): usa l'app per PC.`);
+        const r = await this._apriParte(new Uint8Array(await f.arrayBuffer()));
+        if (!gruppi.has(r.gruppo)) gruppi.set(r.gruppo, { nome: r.nome, tipo: r.tipo, totale: r.totale, dim: r.dim, contatto: r.contatto,
+                                                         scritto: r.scritto, giorno: r.giorno, giaLetto: true, parti: new Map() });
+        const G = gruppi.get(r.gruppo);
+        if (r.totale !== G.totale || r.dim !== G.dim) throw new ErroreTM("Non appartiene allo stesso file delle altre parti.");
+        G.parti.set(r.parte, r.dati); G.giorno = Math.min(G.giorno, r.giorno);
+        if (!(r.mid in this.dati.visti)) { this.dati.visti[r.mid] = r.giorno; G.giaLetto = false; cambiato = true; }
+      } catch (e) {
+        if (!(e instanceof ErroreTM)) throw e;
+        errori.push([f.name, e.message]);
+      }
+      if (progresso) progresso((i + 1) / files.length);
+    }
+    if (cambiato) await this.salva();
+    const out = [];
+    for (const G of gruppi.values()) {
+      G.mancanti = [];
+      for (let n = 1; n <= G.totale; n++) if (!G.parti.has(n)) G.mancanti.push(n);
+      if (!G.mancanti.length) {
+        const pezzi = []; for (let n = 1; n <= G.totale; n++) pezzi.push(G.parti.get(n));
+        if (pezzi.reduce((s, x) => s + x.length, 0) !== G.dim) { errori.push([G.nome, "La dimensione ricostruita non corrisponde: file incompleto."]); continue; }
+        if (G.tipo === TIPO_TESTO) G.testo = new TextDecoder().decode(pezzi[0]);
+        else G.blob = new Blob(pezzi, { type: "application/octet-stream" });
+      }
+      delete G.parti;
+      out.push(G);
+    }
+    return { gruppi: out, errori };
+  };
+
+  // ================================================================ esporta / importa (.tmkey, uguale all'app)
+  const EXP_MAGIC = enc.encode("TMEX"), ESTENSIONE_CHIAVI = ".tmkey";
+  async function stessaChiave(a, b) {
+    const d = Math.max(a.d, b.d);
+    return uguali(await avanza(fromHex(a.k), d - a.d), await avanza(fromHex(b.k), d - b.d));
+  }
+  Archivio.prototype.esportaContatti = async function (password) {
+    if (password.length < 10) throw new ErroreTM("La password dell'esportazione deve avere almeno 10 caratteri.");
+    await this.aggiorna();
+    const n = Object.keys(this.dati.contatti).length;
+    if (!n) throw new ErroreTM("Non ci sono contatti da esportare.");
+    const salt = rnd(16), testa = new Uint8Array(25);
+    testa.set(EXP_MAGIC); testa[4] = VER; testa.set(salt, 5); new DataView(testa.buffer).setUint32(21, PBKDF2_ITER);
+    const d = new Date(), p = x => String(x).padStart(2, "0");
+    const pt = enc.encode(JSON.stringify({ v: 1, esportato: `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`, contatti: this.dati.contatti }));
+    const nonce = rnd(12), chiave = await Archivio.deriva(password, salt);
+    const ct = new Uint8Array(await S.encrypt({ name: "AES-GCM", iv: nonce, additionalData: testa }, await aes(chiave, "encrypt"), pt));
+    return { blob: new Blob([testa, nonce, ct], { type: "application/octet-stream" }), n };
+  };
+  Archivio.prototype.importaContatti = async function (b, password) {
+    if (b.length < 25 + 12 + 16 || !uguali(b.slice(0, 4), EXP_MAGIC)) throw new ErroreTM("Non e' un file di esportazione di Testo Mutante (.tmkey).");
+    if (b[4] !== VER) throw new ErroreTM("Versione del file non supportata: aggiorna l'app.");
+    const salt = b.slice(5, 21), it = new DataView(b.buffer, b.byteOffset).getUint32(21);
+    if (it < 100000 || it > 10000000) throw new ErroreTM("File di esportazione non valido.");
+    let pt;
+    try { pt = await S.decrypt({ name: "AES-GCM", iv: b.slice(25, 37), additionalData: b.slice(0, 25) }, await aes(await Archivio.deriva(password, salt, it), "decrypt"), b.slice(37)); }
+    catch { throw new ErroreTM("Password errata, oppure file rovinato."); }
+    const dati = JSON.parse(new TextDecoder().decode(pt)), contatti = dati.contatti || {};
+    for (const c of Object.values(contatti))
+      if (!Number.isInteger(c.d) || !/^[0-9a-f]{64}$/.test(String(c.k))) throw new ErroreTM("File di esportazione non valido.");
+    const aggiunti = [], gia = [];
+    for (const [nome, c] of Object.entries(contatti)) {
+      let doppio = false;
+      for (const c2 of Object.values(this.dati.contatti)) if (await stessaChiave(c, c2)) { doppio = true; break; }
+      if (doppio) { gia.push(nome); continue; }
+      let nuovo = nome, i = 2;
+      while (nuovo in this.dati.contatti) nuovo = `${nome} (${i++})`;
+      this.dati.contatti[nuovo] = { k: c.k, d: c.d, creato: c.creato || "" };
+      aggiunti.push(nuovo);
+    }
+    await this.salva(); await this.aggiorna();
+    return { aggiunti, gia, esportato: dati.esportato || "" };
+  };
+
+  return { VERSIONE, FINESTRA, ESTENSIONE_CHIAVI, ErroreTM, PinErrato, Scaduto, Archivio, oggi, dataGiorno, scadeIl,
+           trovaToken, nuovoAbbinamento, leggiCodice, ESTENSIONE, DIM_PARTI, DIM_MAX_TOTALE, TIPO_TESTO,
+           dimLeggibile, _test: { ordinale } };
+})();
+if (typeof module !== "undefined") module.exports = TM;
+
+</script>
+<script>
+(() => {
+"use strict";
+const GUIDA = "## Cos'è Testo Mutante\nTesto Mutante cifra messaggi e file da mandare dove vuoi: email, WhatsApp, Telegram, una chiavetta. Il canale non conta: chi intercetta vede solo caratteri senza senso. Può aprirli solo il contatto con cui ti sei abbinato, e solo per 7 giorni.\nEsiste in tre forme che si parlano tra loro:\n• l'app per Windows, portatile o installata;\n• la pagina web, online o scaricata, anche sul telefono;\n• il plugin per WordPress, che pubblica la pagina web su un sito.\n\n## L'abbinamento, passo per passo\nPrima di scambiarvi qualsiasi cosa, tu e il tuo contatto dovete abbinarvi. Si fa una volta sola.\n1. Uno dei due preme «＋ Abbina», scrive un nome per l'altro e ottiene un codice di 36 caratteri, tipo KPAS-GY7T-DOJR-…\n2. Glielo comunica DI PERSONA, a voce, oppure leggendolo in VIDEOCHIAMATA. Non per mail o chat: il codice è la chiave di tutto, e chi lo intercetta potrebbe leggere i vostri messaggi.\n3. L'altro preme «⤓ Importa codice», scrive un nome per te e digita il codice. Trattini, spazi, maiuscole e minuscole non contano. Le ultime 4 lettere sono un controllo: se sbaglia anche una sola lettera, l'app se ne accorge.\n4. Chi ha creato il codice preme «Salva contatto».\n5. Provate subito: uno cifra un «ciao», l'altro lo decifra. Se funziona, siete abbinati.\n6. Distruggete il codice: foglietti, foto, note, file di testo. L'app non lo conserva.\nCosa succede dietro: il codice è un segreto casuale di 160 bit. Da quel segreto entrambi calcolate la stessa catena di chiavi, una per ogni giorno. L'app tiene solo le chiavi che servono (gli ultimi 7 giorni) e ogni giorno distrugge la più vecchia. Il codice invece permette di ricalcolarle tutte, passate e future: per questo va distrutto.\nIl nome del contatto è solo tuo e non viaggia nei messaggi: tu puoi chiamarlo «Mario», lui può chiamarti «Gae».\nStesso contatto su più dispositivi (per esempio PC e telefono): importa il codice su tutti prima di distruggerlo, oppure usa l'esportazione (vedi più avanti).\n\n## Messaggi\nScrivi nel riquadro INGRESSO, scegli con chi parli e premi «Cifra» (o Ctrl+Invio). Nell'USCITA compare un blocco che inizia con TM1: e finisce con i due punti: copialo e incollalo dove vuoi. Contiene solo lettere, cifre, + e -, così le chat non lo rovinano; può anche arrivare spezzato su più righe.\nChi riceve lo incolla nell'INGRESSO: l'app lo riconosce da sola e il pulsante diventa «Decifra». Sotto compare chi l'ha scritto, quando, e fino a quando si potrà aprire.\nIn alternativa, «Cifra in un file .tmut» mette il messaggio dentro un file da allegare: chi lo apre lo vede subito a schermo.\n\n## File\nNella scheda File scegli un file qualsiasi (foto, PDF, video, documenti), la dimensione delle parti e premi «Cifra file». Ottieni uno o più file .tmut, tipo TM_718b071d_parte01di03.tmut. Il nome originale viaggia cifrato.\n• 18 MB: va bene anche per la mail (gli allegati di solito si fermano a 20-25 MB).\n• WhatsApp accetta documenti fino a 2 GB: lì puoi anche non dividere.\n• Limiti: 4 GB per file con l'app, 500 MB con la pagina web.\nChi riceve sceglie TUTTE le parti insieme (nella pagina web può anche trascinarle) e riottiene il file originale, col suo nome. Se ne manca una, l'app dice quale. Con l'app installata basta un doppio clic su una sola parte: le altre le trova da sola nella stessa cartella.\nIl file decifrato che salvi è in chiaro: cancellalo quando non ti serve più.\n\n## Dove stanno i tuoi dati\nTesto Mutante conserva un solo archivio. Dentro ci sono i tuoi contatti con la loro chiave del giorno e l'elenco dei messaggi già aperti (serve ad avvisarti dei riusi e si svuota da solo dopo 7 giorni). Non ci sono messaggi, file o codici di abbinamento.\nL'archivio è cifrato con il tuo PIN (AES-256-GCM). Il PIN non viene salvato da nessuna parte: se lo dimentichi non si recupera nulla e dovete rifare gli abbinamenti.\n• App portatile: file testo_mutante.dat nella cartella «dati» accanto a TestoMutante.exe. Copiando la cartella dell'app, per esempio su una chiavetta, ti porti dietro tutto.\n• App installata: file testo_mutante.dat in %APPDATA%\\TestoMutante (incolla questo percorso nella barra di Esplora file). Quando disinstalli, ti viene chiesto se cancellarlo.\n• Pagina web: nella memoria del browser (localStorage) legata al sito da cui l'hai aperta, o al file se l'hai aperta dal disco. Se cancelli i dati del browser per quel sito, contatti e chiavi spariscono.\nIl percorso esatto lo vedi sempre in «⇅ Backup».\n\n## Esportare e importare i contatti\nServe per passare a un nuovo PC, per avere gli stessi contatti su PC e telefono, o come copia di sicurezza. App e pagina web usano lo stesso formato.\n1. «⇅ Backup» → scegli una password (almeno 10 caratteri) → «Esporta». Ottieni un file .tmkey.\n2. Sull'altro dispositivo: «⇅ Backup» → «Importa», scegli il file e scrivi la password.\n3. Cancella il file .tmkey.\nSe un contatto c'è già, non viene duplicato; se c'è un omonimo diverso, quello importato prende il nome «Mario (2)».\nAttenzione: il file .tmkey contiene le chiavi dei tuoi contatti. Chi lo ha e conosce la password può leggere i messaggi degli ultimi giorni e tutti quelli FUTURI, finché non rifate l'abbinamento. Usa una password lunga, non mandarlo per mail o chat e cancellalo appena hai importato.\n\n## Perché dopo 7 giorni non si apre più\nOgni giorno la chiave avanza con una funzione a senso unico e quella vecchia viene distrutta: da oggi non si torna a ieri. I messaggi più vecchi di 7 giorni rimasti nelle chat diventano illeggibili per tutti, anche per voi due e anche per chi un giorno dovesse rubare il PC.\nIl giorno cambia all'1:00 di notte in inverno e alle 2:00 in estate: l'app usa l'ora universale (UTC), uguale in tutto il mondo.\nSe la data del dispositivo è molto sbagliata, l'app se ne accorge e avvisa.\n\n## Avvisi che puoi vedere\n• «L'hai GIÀ aperto prima»: ti hanno rimandato un messaggio che avevi già letto. Può essere innocuo, oppure qualcuno che lo riusa fuori contesto.\n• «Nessuno dei tuoi contatti riesce ad aprirlo»: non è per te, oppure è stato modificato anche di un solo carattere.\n• «La chiave di quel giorno è stata distrutta»: è più vecchio di 7 giorni.\n• «Mancano le parti»: non hai scelto tutte le parti del file.\n\n## Sicurezza: cosa protegge e cosa no\nProtegge il contenuto e il nome dei file da chiunque li intercetti; protegge i messaggi vecchi anche se un giorno ti rubano il PC o il PIN; rifiuta qualsiasi modifica, anche di un solo byte.\nNon protegge:\n• da chi usa il tuo dispositivo mentre l'app è sbloccata: usa «🔒 Blocca» (si blocca da sola dopo 10 minuti);\n• quello che copi o salvi in chiaro: gli appunti si svuotano dopo 30 secondi, ma la cronologia appunti di Windows (Win+V) e le tastiere del telefono possono tenerne una copia;\n• i metadati: la chat vede chi manda qualcosa a chi, quando e quanto pesa;\n• da un dispositivo già infetto da programmi spia.\nTecnica: AES-256-GCM; chiave giornaliera derivata con HMAC-SHA256; PIN protetto con scrypt (app) o PBKDF2-SHA256 (pagina web e file .tmkey). I dettagli sono in FORMATO.md.\n\n## Crediti\nIdeazione: Gaetano Bonanno · Sviluppo con Claude (Anthropic) · Licenza MIT.\nProgramma gratuito, senza assistenza e senza garanzia.\n";
+const $ = id => document.getElementById(id);
+const INATTIVITA_MS = 10 * 60 * 1000, APPUNTI_MS = 30 * 1000, CHIAVE_MEM = "testoMutante.v1";
+
+// ---------------------------------------------------- memoria del browser
+let memoriaVolatile = null, avvisoMemoria = "";
+const memoria = (() => {
+  try {
+    const t = "__tm_prova__"; localStorage.setItem(t, "1"); localStorage.removeItem(t);
+    return { leggi: () => localStorage.getItem(CHIAVE_MEM), scrivi: s => localStorage.setItem(CHIAVE_MEM, s),
+             cancella: () => localStorage.removeItem(CHIAVE_MEM) };
+  } catch {
+    avvisoMemoria = "⚠ Questo browser non permette di salvare: contatti e chiavi spariranno alla chiusura della pagina.";
+    return { leggi: () => memoriaVolatile, scrivi: s => { memoriaVolatile = s; }, cancella: () => { memoriaVolatile = null; } };
+  }
+})();
+const archivio = new TM.Archivio(memoria);
+
+// ---------------------------------------------------- stato / supporto
+function stato(t, cls = "neu") { $("stato").textContent = t; $("stato").className = cls; }
+const occupato = async (bottone, fn) => { bottone.disabled = true; try { return await fn(); } finally { bottone.disabled = false; } };
+function contattoScelto() { const v = $("selContatto").value; return archivio.aperto && v && v in archivio.dati.contatti ? v : null; }
+
+// ---------------------------------------------------- schermata PIN
+function mostraPin() {
+  chiudiFinestra();
+  $("schermoMain").classList.add("nascosto");
+  $("schermoPin").classList.remove("nascosto");
+  const nuovo = !archivio.esiste();
+  $("pinTitolo").textContent = nuovo ? "Crea il tuo PIN (almeno 6 caratteri)" : "Inserisci il PIN";
+  $("pin2").classList.toggle("nascosto", !nuovo);
+  $("pinNota").classList.toggle("nascosto", !nuovo);
+  $("lDimenticato").parentElement.classList.toggle("nascosto", nuovo);
+  $("bPin").textContent = nuovo ? "Crea" : "Sblocca";
+  $("pinAvviso").textContent = avvisoMemoria;
+  $("pin1").value = $("pin2").value = ""; $("pinErr").textContent = "";
+  setTimeout(() => $("pin1").focus(), 50);
+}
+async function sblocca() {
+  const pin = $("pin1").value, nuovo = !archivio.esiste();
+  if (nuovo) {
+    if (pin.length < 6) { $("pinErr").textContent = "Il PIN deve avere almeno 6 caratteri."; return; }
+    if (pin !== $("pin2").value) { $("pinErr").textContent = "I due PIN non coincidono."; return; }
+  }
+  $("pinErr").textContent = ""; $("pinErr").className = "neu"; $("pinErr").textContent = "Un momento…";
+  try {
+    await occupato($("bPin"), () => nuovo ? archivio.crea(pin) : archivio.apri(pin));
+  } catch (e) {
+    $("pinErr").className = "err";
+    $("pinErr").textContent = e instanceof TM.PinErrato ? "PIN errato." : "Errore: " + e.message;
+    $("pin1").value = ""; $("pin1").focus();
+    return;
+  }
+  $("pinErr").textContent = "";
+  ultimaAttivita = Date.now();
+  mostraPrincipale();
+}
+$("bPin").onclick = sblocca;
+$("pin1").onkeydown = $("pin2").onkeydown = e => { if (e.key === "Enter") sblocca(); };
+$("lDimenticato").onclick = () => {
+  if (confirm("Cancellare l'archivio di questo browser?\n\nTutti i contatti e le chiavi spariscono per sempre: per riparlare con loro servirà un nuovo abbinamento.")) {
+    archivio.azzera(); mostraPin();
+  }
+};
+
+// ---------------------------------------------------- schermata principale
+function mostraPrincipale() {
+  $("schermoPin").classList.add("nascosto");
+  $("schermoMain").classList.remove("nascosto");
+  aggiornaContatti();
+  stato("Scrivi o incolla sopra. Ctrl+Invio per eseguire.");
+  setTimeout(() => $("tIn").focus(), 50);
+}
+function aggiornaContatti(seleziona) {
+  const sel = $("selContatto"), nomi = archivio.nomi(), prima = sel.value;
+  sel.innerHTML = "";
+  if (!nomi.length) sel.add(new Option("—", ""));
+  for (const n of nomi) sel.add(new Option(n, n));
+  sel.value = nomi.includes(seleziona) ? seleziona : nomi.includes(prima) ? prima : (nomi[0] || "");
+  aggiornaModo();
+}
+function aggiornaModo() {
+  const t = $("tIn").value.trim(), b = $("bEsegui"), m = $("modo"), nC = contattoScelto();
+  $("bInFile").disabled = occupatoFile || !t || !nC || TM.trovaToken(t) !== null;
+  $("bCifraFile").disabled = occupatoFile || !nC || !fileScelto;
+  $("bCifraFile").textContent = nC ? `🔒 Cifra file per ${nC}` : "🔒 Cifra file";
+  $("bScegliTmut").disabled = occupatoFile;
+  if (!t) { m.textContent = "scrivi o incolla qui"; m.className = "neu"; b.textContent = "Cifra / Decifra"; b.disabled = true; }
+  else if (TM.trovaToken(t) !== null) { m.textContent = "testo cifrato riconosciuto → verrà DECIFRATO"; m.className = "ok"; b.textContent = "🔓 Decifra"; b.disabled = false; }
+  else {
+    const n = contattoScelto();
+    if (!n) { m.textContent = "crea o importa prima un contatto"; m.className = "att"; b.textContent = "🔒 Cifra"; b.disabled = true; }
+    else { m.textContent = `testo in chiaro → verrà CIFRATO per ${n}`; m.className = "neu"; b.textContent = `🔒 Cifra per ${n}`; b.disabled = false; }
+  }
+}
+$("tIn").addEventListener("input", aggiornaModo);
+$("selContatto").onchange = aggiornaModo;
+$("tIn").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); esegui(); } });
+
+async function esegui() {
+  const t = $("tIn").value.trim();
+  if (!t || $("bEsegui").disabled || occupatoFile) return;
+  try {
+    await occupato($("bEsegui"), async () => {
+      if (TM.trovaToken(t) !== null) {
+        const r = await archivio.decifra(t);
+        $("tOut").value = r.testo;
+        const d = new Date(r.scritto), p = x => String(x).padStart(2, "0");
+        const quando = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} alle ${p(d.getHours())}:${p(d.getMinutes())}`;
+        const msg = `✔ Decifrato — conversazione con ${r.contatto} — scritto il ${quando}. Si potrà aprire fino al ${TM.scadeIl(r.giorno)}.`;
+        if (r.giaLetto) stato(msg + "\n⚠ Questo messaggio l'hai GIÀ aperto prima: se te lo hanno rimandato, potrebbe essere un riuso fuori contesto.", "att");
+        else stato(msg, "ok");
+      } else {
+        const n = contattoScelto();
+        if (!n) throw new TM.ErroreTM("Crea o importa prima un contatto.");
+        const r = await archivio.cifra(n, t);
+        $("tOut").value = r.testo;
+        stato(`✔ Cifrato per ${n}. Copialo e mandalo dove vuoi: email, WhatsApp, qualsiasi chat. Si potrà aprire fino al ${TM.scadeIl(r.giorno)}.`, "ok");
+      }
+    });
+  } catch (e) {
+    $("tOut").value = "";
+    if (e instanceof TM.Scaduto) stato("⌛ " + e.message, "att");
+    else if (e instanceof TM.ErroreTM) stato("✖ " + e.message, "err");
+    else stato("✖ Errore imprevisto: " + e.message, "err");
+  } finally { aggiornaModo(); }
+}
+$("bEsegui").onclick = esegui;
+
+// ---------------------------------------------------- appunti
+let copiato = null, idCopia = 0;
+async function copia(testo, cosa) {
+  try { await navigator.clipboard.writeText(testo); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = testo; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy"); ta.remove();
+    if (!ok) { stato("✖ Il browser non mi lascia copiare: seleziona il testo e copialo a mano.", "err"); return; }
+  }
+  copiato = testo; const n = ++idCopia;
+  setTimeout(() => svuotaAppunti(n), APPUNTI_MS);
+  stato(`✔ ${cosa} copiato. Gli appunti si svuotano da soli tra ${APPUNTI_MS / 1000} secondi (se la pagina è in primo piano).`, "ok");
+}
+async function svuotaAppunti(n) {
+  if (copiato === null || (n !== undefined && n !== idCopia)) return;
+  try {
+    const attuale = await navigator.clipboard.readText();
+    if (attuale === copiato) await navigator.clipboard.writeText("");
+  } catch {
+    try { if (document.hasFocus()) await navigator.clipboard.writeText(""); } catch {}
+  }
+  copiato = null;
+}
+$("bCopia").onclick = () => { const t = $("tOut").value.trim(); if (t) copia(t, TM.trovaToken(t) ? "Testo cifrato" : "Testo"); };
+$("bIncolla").onclick = async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (!t) { stato("Gli appunti sono vuoti.", "att"); return; }
+    $("tIn").value = t; aggiornaModo();
+  } catch { stato("Il browser non mi lascia leggere gli appunti: tieni premuto (o Ctrl+V) nel riquadro INGRESSO.", "att"); $("tIn").focus(); }
+};
+
+// ---------------------------------------------------- file e pulizia
+$("bPulisci").onclick = () => { $("tIn").value = ""; $("tOut").value = ""; aggiornaModo(); stato(""); };
+$("bSu").onclick = () => { const t = $("tOut").value.trim(); if (!t) return; $("tIn").value = t; $("tOut").value = ""; aggiornaModo(); };
+$("bApri").onclick = () => $("fileApri").click();
+$("fileApri").onchange = () => {
+  const f = $("fileApri").files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { $("tIn").value = r.result; aggiornaModo(); $("fileApri").value = ""; };
+  r.onerror = () => stato("✖ Non riesco ad aprire il file.", "err");
+  r.readAsText(f, "utf-8");
+};
+$("bSalva").onclick = () => {
+  const t = $("tOut").value.trim(); if (!t) return;
+  const cifrato = TM.trovaToken(t) !== null;
+  if (!cifrato && !confirm("Stai per salvare il testo IN CHIARO su disco.\nResterà leggibile da chiunque abbia accesso al file. Continuo?")) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([t + "\n"], { type: "text/plain;charset=utf-8" }));
+  a.download = cifrato ? "messaggio_cifrato.txt" : "messaggio.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  stato(`✔ Scaricato «${a.download}».`, "ok");
+};
+
+// ---------------------------------------------------- finestrelle
+function apriFinestra(html) { $("fin").innerHTML = html; $("velo").classList.remove("nascosto"); }
+function chiudiFinestra() { $("velo").classList.add("nascosto"); $("fin").innerHTML = ""; $("fin").classList.remove("larga"); }
+$("velo").addEventListener("mousedown", e => { if (e.target === $("velo")) chiudiFinestra(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("velo").classList.contains("nascosto")) chiudiFinestra(); });
+const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+$("bCrea").onclick = async () => {
+  let { seed, codice } = await TM.nuovoAbbinamento();
+  apriFinestra(`<h2>Crea abbinamento</h2>
+    <p>1. Nome del contatto (resta solo qui, lui può chiamarti come vuole):</p><input id="fNome" maxlength="40">
+    <p>2. Codice di abbinamento da dare al contatto:</p><input id="fCod" class="codice" readonly value="${codice}">
+    <div class="riga"><button id="fCopia" class="grigio">Copia codice</button></div>
+    <p class="att">⚠ Daglielo DI PERSONA o leggilo in VIDEOCHIAMATA. Non mandarlo sulla chat o sulla mail dove poi viaggeranno i messaggi.<br>
+    Chi possiede questo codice può calcolare TUTTE le chiavi, passate e future: dopo l'abbinamento distruggete foglietti, foto e copie. La pagina non lo conserva.<br>
+    Se vuoi lo stesso contatto anche su un altro dispositivo (es. PC e telefono), importalo lì ADESSO, prima di distruggerlo.</p>
+    <p>3. Quando lui lo ha importato, premi Salva.</p>
+    <div class="riga"><button id="fSalva">Salva contatto</button><button id="fAnnulla" class="grigio">Annulla</button></div>`);
+  $("fCopia").onclick = () => copia(codice, "Codice");
+  $("fAnnulla").onclick = () => { seed = null; chiudiFinestra(); };
+  const salva = async () => {
+    const nome = $("fNome").value.trim();
+    try { await archivio.aggiungiContatto(nome, seed); }
+    catch (e) { alert(e.message); return; }
+    seed = null; chiudiFinestra(); aggiornaContatti(nome); stato(`✔ Contatto '${nome}' abbinato.`, "ok");
+  };
+  $("fSalva").onclick = salva;
+  $("fNome").onkeydown = e => { if (e.key === "Enter") salva(); };
+  $("fNome").focus();
+};
+
+$("bImporta").onclick = () => {
+  apriFinestra(`<h2>Importa abbinamento</h2>
+    <p>1. Nome del contatto (resta solo qui):</p><input id="fNome" maxlength="40">
+    <p>2. Codice che ti ha dato (trattini e spazi non contano, maiuscole o minuscole uguale):</p>
+    <input id="fCod" class="codice" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <p class="att">Dopo l'importazione distruggete il codice: la pagina non lo conserva.</p>
+    <div class="riga"><button id="fImporta">Importa</button><button id="fAnnulla" class="grigio">Annulla</button></div>`);
+  $("fAnnulla").onclick = chiudiFinestra;
+  const importa = async () => {
+    const nome = $("fNome").value.trim();
+    try { await archivio.aggiungiContatto(nome, await TM.leggiCodice($("fCod").value)); }
+    catch (e) { alert(e.message); return; }
+    chiudiFinestra(); aggiornaContatti(nome); stato(`✔ Contatto '${nome}' importato.`, "ok");
+  };
+  $("fImporta").onclick = importa;
+  $("fCod").onkeydown = e => { if (e.key === "Enter") importa(); };
+  $("fNome").focus();
+};
+
+$("bElimina").onclick = async () => {
+  const n = contattoScelto(); if (!n) return;
+  if (!confirm(`Eliminare '${n}'?\n\nLa sua chiave viene distrutta: i messaggi scambiati con lui non si potranno più aprire, e per riparlarvi servirà un nuovo abbinamento.`)) return;
+  await archivio.eliminaContatto(n); aggiornaContatti(); stato(`Contatto '${n}' eliminato, chiave distrutta.`, "att");
+};
+
+$("bCambiaPin").onclick = () => {
+  apriFinestra(`<h2>Cambia PIN</h2>
+    <p>PIN attuale:</p><input id="fOld" type="password" autocomplete="off">
+    <p>Nuovo PIN (almeno 6 caratteri), due volte:</p><input id="fNew" type="password" autocomplete="off">
+    <input id="fNew2" type="password" autocomplete="off" style="margin-top:6px">
+    <div class="riga"><button id="fCambia">Cambia</button><button id="fAnnulla" class="grigio">Annulla</button></div>`);
+  $("fAnnulla").onclick = chiudiFinestra;
+  $("fCambia").onclick = () => occupato($("fCambia"), async () => {
+    if (!await archivio.verificaPin($("fOld").value)) { alert("PIN attuale errato."); return; }
+    const n = $("fNew").value;
+    if (n.length < 6) { alert("Il nuovo PIN deve avere almeno 6 caratteri."); return; }
+    if (n !== $("fNew2").value) { alert("I due PIN non coincidono."); return; }
+    await archivio.cambiaPin(n); chiudiFinestra(); stato("✔ PIN cambiato.", "ok");
+  });
+  $("fOld").focus();
+};
+
+$("bInfo").onclick = () => {
+  apriFinestra(`<h2>📖 Guida di Testo Mutante v${esc(TM.VERSIONE)}</h2><div id="gTesto"></div>
+    <div class="riga"><button id="fChiudi">Chiudi</button></div>`);
+  $("fin").classList.add("larga");
+  const box = $("gTesto");
+  for (const riga of GUIDA.trim().split("\n")) {
+    let el;
+    if (riga.startsWith("## ")) { el = document.createElement("h3"); el.textContent = riga.slice(3); }
+    else if (riga.startsWith("• ") || /^\d+\. /.test(riga)) { el = document.createElement("div"); el.className = "el"; el.textContent = riga; }
+    else { el = document.createElement("div"); el.className = "par"; el.textContent = riga; }
+    box.appendChild(el);
+  }
+  const d = document.createElement("h3"); d.textContent = "I tuoi dati, qui"; box.appendChild(d);
+  const q = document.createElement("div"); q.className = "par"; q.textContent = doveSonoIDati(); box.appendChild(q);
+  $("fChiudi").onclick = chiudiFinestra;
+};
+function doveSonoIDati() {
+  const dove = location.protocol === "file:" ? "il file aperto dal disco (" + decodeURIComponent(location.pathname.split("/").pop()) + ")" : location.origin;
+  return memoriaVolatile !== null || avvisoMemoria
+    ? "Questo browser non permette di salvare: contatti e chiavi stanno solo in memoria e spariscono alla chiusura della pagina. Usa l'esportazione per conservarli."
+    : `Nella memoria di questo browser (localStorage, voce «${CHIAVE_MEM}»), legata a ${dove}, cifrata col tuo PIN. Se cancelli i dati del browser per questo sito, spariscono.`;
+}
+
+$("bBackup").onclick = () => {
+  apriFinestra(`<h2>⇅ Backup</h2>
+    <p><b>Dove stanno i tuoi dati</b></p><p class="nota" id="fDove"></p>
+    <p><b>Esporta i contatti (file .tmkey)</b></p>
+    <p class="nota">Per un nuovo dispositivo, per l'app sul PC o come copia di sicurezza. Password di almeno 10 caratteri, due volte:</p>
+    <input id="fPw1" type="password" autocomplete="new-password"><input id="fPw2" type="password" autocomplete="new-password" style="margin-top:6px">
+    <div class="riga"><button id="fEsporta">⤒ Esporta</button></div>
+    <p class="att">⚠ Chi ha il file .tmkey e la password legge i messaggi degli ultimi giorni e tutti quelli FUTURI. Non mandarlo per mail o chat e cancellalo appena hai importato.</p>
+    <p><b>Importa i contatti</b></p>
+    <input id="fPwi" type="password" placeholder="password del file .tmkey" autocomplete="off">
+    <div class="riga"><button id="fImportaK">⤓ Scegli il file .tmkey…</button><button id="fAnnulla" class="grigio">Chiudi</button></div>
+    <input id="fFileK" type="file" class="nascosto">
+    <div id="fEsito" class="nota" style="margin-top:8px"></div>`);
+  $("fDove").textContent = doveSonoIDati();
+  $("fAnnulla").onclick = chiudiFinestra;
+  $("fEsporta").onclick = () => occupato($("fEsporta"), async () => {
+    if ($("fPw1").value !== $("fPw2").value) { alert("Le due password non coincidono."); return; }
+    try {
+      const r = await archivio.esportaContatti($("fPw1").value);
+      scarica(r.blob, "contatti_testo_mutante" + TM.ESTENSIONE_CHIAVI);
+      chiudiFinestra(); stato(`✔ Esportati ${r.n} contatti (file scaricato). Ricorda di cancellarlo dopo l'importazione.`, "ok");
+    } catch (e) { alert(e.message); }
+  });
+  $("fImportaK").onclick = () => { if (!$("fPwi").value) { alert("Scrivi prima la password del file .tmkey."); return; } $("fFileK").click(); };
+  $("fFileK").onchange = async () => {
+    const f = $("fFileK").files[0]; $("fFileK").value = ""; if (!f) return;
+    try {
+      const r = await occupato($("fImportaK"), async () => archivio.importaContatti(new Uint8Array(await f.arrayBuffer()), $("fPwi").value));
+      aggiornaContatti(r.aggiunti[0]);
+      $("fEsito").className = "ok";
+      $("fEsito").textContent = `Esportazione del ${r.esportato}. ` + (r.aggiunti.length ? "Aggiunti: " + r.aggiunti.join(", ") + ". " : "Nessun contatto nuovo. ") +
+        (r.gia.length ? "Già presenti: " + r.gia.join(", ") + ". " : "") + "Ora puoi cancellare il file .tmkey.";
+      stato(`✔ Importazione completata: ${r.aggiunti.length} contatti aggiunti.`, "ok");
+    } catch (e) { $("fEsito").className = "err"; $("fEsito").textContent = "✖ " + e.message; }
+  };
+};
+
+// ---------------------------------------------------- schede
+function mostraScheda(quale) {
+  $("pannelloMsg").classList.toggle("nascosto", quale !== "msg");
+  $("pannelloFile").classList.toggle("nascosto", quale !== "file");
+  $("tabMsg").classList.toggle("attiva", quale === "msg");
+  $("tabFile").classList.toggle("attiva", quale === "file");
+}
+$("tabMsg").onclick = () => mostraScheda("msg");
+$("tabFile").onclick = () => mostraScheda("file");
+
+// ---------------------------------------------------- file
+let fileScelto = null, occupatoFile = false, urlCreati = [];
+for (const [et, n] of TM.DIM_PARTI) $("selParti").add(new Option(et, n));
+const nuovoUrl = blob => { const u = URL.createObjectURL(blob); urlCreati.push(u); return u; };
+function liberaUrl() { for (const u of urlCreati) URL.revokeObjectURL(u); urlCreati = []; }
+const pb = x => { $("pb").value = x; };
+const ora = ms => { const d = new Date(ms), p = x => String(x).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} alle ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function scarica(blob, nome) {
+  const a = document.createElement("a"); a.href = nuovoUrl(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function lavoro(fn) {
+  occupatoFile = true; aggiornaModo(); pb(0);
+  try { return await fn(); } finally { occupatoFile = false; ultimaAttivita = Date.now(); aggiornaModo(); }
+}
+function erroreFile(e) {
+  if (e instanceof TM.Scaduto) stato("⌛ " + e.message, "att");
+  else if (e instanceof TM.ErroreTM) stato("✖ " + e.message, "err");
+  else stato("✖ Errore imprevisto: " + e.message, "err");
+}
+
+$("bInFile").onclick = async () => {
+  const t = $("tIn").value.trim(), n = contattoScelto(); if (!t || !n) return;
+  try {
+    const r = await lavoro(() => archivio.cifraTestoFile(n, t));
+    scarica(r.blob, r.nome);
+    stato(`✔ Messaggio cifrato per ${n} nel file «${r.nome}» (scaricato). Allegalo dove vuoi. Si potrà aprire fino al ${TM.scadeIl(r.giorno)}.`, "ok");
+  } catch (e) { erroreFile(e); }
+};
+
+$("bScegliFile").onclick = () => $("fileDaCifrare").click();
+$("fileDaCifrare").onchange = () => {
+  const f = $("fileDaCifrare").files[0]; $("fileDaCifrare").value = "";
+  if (!f) return;
+  if (f.size > TM.DIM_MAX_TOTALE) { stato(`✖ File troppo grande per il browser: massimo ${TM.DIM_MAX_TOTALE / 1048576} MB. Usa l'app per PC (fino a 4 GB).`, "err"); return; }
+  fileScelto = f; $("lFile").textContent = `${f.name}  (${TM.dimLeggibile(f.size)})`; $("lFile").className = "";
+  $("listaParti").innerHTML = ""; aggiornaModo();
+};
+$("bCifraFile").onclick = async () => {
+  const n = contattoScelto(), f = fileScelto; if (!n || !f) return;
+  try {
+    const r = await lavoro(() => archivio.cifraFile(n, f, Number($("selParti").value), pb));
+    const L = $("listaParti"); L.innerHTML = "";
+    const tit = document.createElement("div");
+    tit.textContent = `✔ «${f.name}» → ${r.parti.length} file .tmut ${r.parti.length > 1 ? "(manda TUTTE le parti)" : ""}`;
+    L.appendChild(tit);
+    for (const p of r.parti) {
+      const d = document.createElement("div"), a = document.createElement("a");
+      a.href = nuovoUrl(p.blob); a.download = p.nome; a.textContent = `⤓ ${p.nome}`;
+      d.appendChild(a); d.append(`  (${TM.dimLeggibile(p.blob.size)})`); L.appendChild(d);
+    }
+    if (r.parti.length > 1) {
+      const b = document.createElement("button"); b.textContent = "⤓ Scarica tutte le parti";
+      b.onclick = () => L.querySelectorAll("a[download]").forEach((a, i) => setTimeout(() => a.click(), i * 500));
+      L.appendChild(b);
+    } else L.querySelector("a").click();
+    fileScelto = null; $("lFile").textContent = "nessun file scelto"; $("lFile").className = "neu";
+    stato(`✔ «${f.name}» cifrato per ${n}. Si potrà aprire fino al ${TM.scadeIl(r.giorno)}.` +
+          (r.parti.length > 1 ? " Se il browser chiede il permesso per scaricare più file, consentilo." : ""), "ok");
+  } catch (e) { erroreFile(e); }
+};
+
+async function apriTmut(files) {
+  if (!files.length || occupatoFile) return;
+  mostraScheda("file");
+  const R = $("risultati"); R.innerHTML = "";
+  let r;
+  try { r = await lavoro(() => archivio.analizzaFile(files, pb)); }
+  catch (e) { erroreFile(e); return; }
+  const scheda = cls => { const d = document.createElement("div"); d.className = "scheda-ris " + (cls || ""); R.appendChild(d); return d; };
+  let ultimo = null;
+  for (const G of r.gruppi) {
+    const da = `da ${G.contatto}, scritto il ${ora(G.scritto)}, apribile fino al ${TM.scadeIl(G.giorno)}`;
+    const avviso = G.giaLetto ? " ⚠ L'avevi GIÀ aperto prima: se te lo hanno rimandato, potrebbe essere un riuso fuori contesto." : "";
+    if (G.mancanti.length) {
+      const d = scheda("male");
+      d.textContent = `✖ «${G.nome}» (${TM.dimLeggibile(G.dim)}): mancano le parti ${G.mancanti.join(", ")} di ${G.totale}. Riprova scegliendole tutte insieme.`;
+      ultimo = ["✖ Mancano delle parti: vedi sotto.", "err"];
+    } else if (G.tipo === TM.TIPO_TESTO) {
+      $("tOut").value = G.testo;
+      const d = scheda(G.giaLetto ? "att" : ""); d.textContent = `✔ Messaggio ${da}: è nella scheda Messaggio.${avviso}`;
+      mostraScheda("msg");
+      stato(`✔ Messaggio decifrato — ${da}.${avviso}`, G.giaLetto ? "att" : "ok");
+      return;
+    } else {
+      const d = scheda(G.giaLetto ? "att" : "");
+      d.append(`✔ «${G.nome}» (${TM.dimLeggibile(G.dim)}) — ${da}.${avviso}`);
+      d.appendChild(document.createElement("br"));
+      const a = document.createElement("a"); a.className = "bott"; a.href = nuovoUrl(G.blob); a.download = G.nome;
+      a.textContent = `💾 Salva «${G.nome}»`; d.appendChild(a);
+      ultimo = [`✔ «${G.nome}» decifrato: premi Salva. Ricorda che il file salvato è in chiaro.`, G.giaLetto ? "att" : "ok"];
+    }
+  }
+  for (const [nome, msg] of r.errori) { const d = scheda("male"); d.textContent = `✖ ${nome}: ${msg}`; }
+  if (ultimo) stato(...ultimo);
+  else if (r.errori.length) stato("✖ Nessun file si è potuto aprire: vedi sotto.", "err");
+}
+$("bScegliTmut").onclick = () => $("fileTmut").click();
+$("fileTmut").onchange = () => { const fs = [...$("fileTmut").files]; $("fileTmut").value = ""; apriTmut(fs); };
+const zona = $("zonaApri");
+zona.addEventListener("dragover", e => { e.preventDefault(); zona.classList.add("trascina"); });
+zona.addEventListener("dragleave", () => zona.classList.remove("trascina"));
+zona.addEventListener("drop", e => { e.preventDefault(); zona.classList.remove("trascina"); apriTmut([...e.dataTransfer.files]); });
+// un file trascinato fuori dalla zona non deve far "navigare" il browser via dalla pagina
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => e.preventDefault());
+
+// ---------------------------------------------------- blocco
+function blocca() {
+  if (occupatoFile) { stato("Attendi la fine del lavoro in corso prima di bloccare.", "att"); return; }
+  svuotaAppunti();
+  liberaUrl(); fileScelto = null; $("lFile").textContent = "nessun file scelto"; $("listaParti").innerHTML = ""; $("risultati").innerHTML = "";
+  mostraScheda("msg");
+  archivio.chiudi();
+  $("tIn").value = ""; $("tOut").value = ""; stato("");
+  mostraPin();
+}
+$("bBlocca").onclick = blocca;
+let ultimaAttivita = Date.now();
+for (const ev of ["keydown", "pointerdown", "pointermove", "touchstart", "wheel"])
+  document.addEventListener(ev, () => { ultimaAttivita = Date.now(); }, { passive: true });
+const controllaInattivita = () => { if (archivio.aperto && !occupatoFile && Date.now() - ultimaAttivita > INATTIVITA_MS) blocca(); };
+setInterval(controllaInattivita, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) controllaInattivita(); });
+window.addEventListener("pagehide", () => archivio.chiudi());
+window.addEventListener("pageshow", e => { if (e.persisted) blocca(); });
+
+mostraPin();
+})();
+</script>
+</body>
+</html>
